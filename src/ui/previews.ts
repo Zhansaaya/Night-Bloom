@@ -1,0 +1,355 @@
+import type { WorldId } from '../state/store'
+
+/**
+ * Small animated preview scenes for the main menu. They are real perspective
+ * projections of 3D point sets drawn on a 2D canvas, so they cost almost nothing.
+ */
+
+type Draw = (ctx: CanvasRenderingContext2D, w: number, h: number, t: number, hover: number) => void
+
+const spriteCache = new Map<string, HTMLCanvasElement>()
+function glow(color: string): HTMLCanvasElement {
+  let c = spriteCache.get(color)
+  if (c) return c
+  c = document.createElement('canvas')
+  c.width = c.height = 64
+  const g = c.getContext('2d')!
+  const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32)
+  gr.addColorStop(0, 'rgba(255,255,255,1)')
+  gr.addColorStop(0.12, color)
+  gr.addColorStop(0.4, color.replace(/[\d.]+\)$/, '0.18)'))
+  gr.addColorStop(1, 'rgba(0,0,0,0)')
+  g.fillStyle = gr
+  g.fillRect(0, 0, 64, 64)
+  spriteCache.set(color, c)
+  return c
+}
+
+function rand(seed: number) {
+  // mulberry32: well-mixed even for neighbouring seeds
+  let a = (seed * 2654435761) >>> 0
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0
+    let t = a
+    t = Math.imul(t ^ (t >>> 15), t | 1)
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
+
+// --- INFINITE LIGHTS: flying through hanging garlands ---
+const lightsPts: { x: number; y: number; z: number; gold: boolean; ph: number }[] = []
+{
+  const r = rand(7)
+  for (let g = 0; g < 46; g++) {
+    const cx = (r() - 0.5) * 40, cy = (r() - 0.5) * 22, cz = r() * 60
+    const L = 6 + r() * 12, sag = 1 + r() * 3, rot = r() * Math.PI
+    const gold = r() < 0.5
+    const n = 22
+    for (let i = 0; i <= n; i++) {
+      const u = i / n
+      const x = (u - 0.5) * L
+      const y = -sag * (1 - (2 * u - 1) ** 2)
+      lightsPts.push({ x: cx + x * Math.cos(rot), y: cy + y, z: cz + x * Math.sin(rot), gold: r() < 0.15 ? !gold : gold, ph: r() * 6.28 })
+    }
+  }
+}
+const drawLights: Draw = (ctx, w, h, t, hover) => {
+  ctx.globalCompositeOperation = 'lighter'
+  const f = h * 0.9
+  const travel = (t * (2.2 + hover * 2)) % 60
+  for (const p of lightsPts) {
+    let z = p.z - travel
+    if (z < 0.5) z += 60
+    const sx = w / 2 + (p.x / z) * f
+    const sy = h / 2 + (p.y / z) * f
+    if (sx < -20 || sx > w + 20 || sy < -20 || sy > h + 20) continue
+    const fade = Math.min(1, (60 - z) / 18) * Math.min(1, z / 2)
+    const s = Math.max(3, (2.6 / z) * f * 0.12)
+    const a = fade * (0.75 + 0.25 * Math.sin(t * 0.8 + p.ph))
+    ctx.globalAlpha = Math.max(0, a)
+    const img = glow(p.gold ? 'rgba(255,170,70,1)' : 'rgba(200,225,255,1)')
+    ctx.drawImage(img, sx - s, sy - s, s * 2, s * 2)
+  }
+  ctx.globalAlpha = 1
+  ctx.globalCompositeOperation = 'source-over'
+}
+
+// --- FIREFLY LAKE ---
+const flies = Array.from({ length: 90 }, (_, i) => {
+  const r = rand(100 + i)
+  return { x: (r() - 0.5) * 30, y: 0.3 + r() * 3, z: 3 + r() * 30, a: r() * 6.28, b: r() * 6.28, s: 0.5 + r() }
+})
+const lotusP = Array.from({ length: 22 }, (_, i) => {
+  const r = rand(300 + i)
+  return { x: (r() - 0.5) * 26, z: 4 + r() * 26, s: 0.6 + r() * 0.6 }
+})
+const drawLake: Draw = (ctx, w, h, t, hover) => {
+  const hor = h * 0.42
+  const f = h * 0.9
+  const camY = 1.6
+  // sky
+  const sky = ctx.createLinearGradient(0, 0, 0, hor)
+  sky.addColorStop(0, '#000003')
+  sky.addColorStop(1, '#03060d')
+  ctx.fillStyle = sky
+  ctx.fillRect(0, 0, w, hor)
+  ctx.fillStyle = '#010205'
+  ctx.fillRect(0, hor, w, h - hor)
+  // moon + path
+  const mx = w * 0.56, my = hor - h * 0.2, mr = h * 0.06
+  ctx.globalCompositeOperation = 'lighter'
+  const halo = ctx.createRadialGradient(mx, my, mr * 0.8, mx, my, mr * 5)
+  halo.addColorStop(0, 'rgba(150,170,230,0.22)')
+  halo.addColorStop(1, 'rgba(0,0,0,0)')
+  ctx.fillStyle = halo
+  ctx.fillRect(mx - mr * 5, my - mr * 5, mr * 10, mr * 10)
+  ctx.fillStyle = 'rgba(240,238,228,0.95)'
+  ctx.beginPath()
+  ctx.arc(mx, my, mr, 0, Math.PI * 2)
+  ctx.fill()
+  for (let y = hor + 1; y < h; y += 2) {
+    const k = (y - hor) / (h - hor)
+    const wob = Math.sin(y * 0.45 + t * 1.6) * (2 + k * 8) + Math.sin(y * 0.13 - t) * 3
+    const wid = 2 + k * w * 0.11
+    ctx.fillStyle = `rgba(200,210,240,${0.05 + 0.25 * (1 - k) * (0.6 + 0.4 * Math.sin(y * 1.7 + t * 3))})`
+    ctx.fillRect(mx - wid / 2 + wob, y, wid * (0.3 + 0.7 * Math.abs(Math.sin(y * 0.7 + t))), 1)
+  }
+  ctx.globalCompositeOperation = 'source-over'
+  // lotus silhouettes
+  for (const l of lotusP) {
+    const sx = w / 2 + (l.x / l.z) * f
+    const sy = hor + (camY / l.z) * f
+    const s = (l.s / l.z) * f * 0.35
+    ctx.fillStyle = 'rgba(12,26,16,0.9)'
+    ctx.beginPath()
+    ctx.ellipse(sx, sy, s * 1.6, s * 0.35, 0, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.fillStyle = 'rgba(200,150,175,0.55)'
+    ctx.beginPath()
+    ctx.ellipse(sx, sy - s * 0.35, s * 0.6, s * 0.45, 0, Math.PI, 0)
+    ctx.fill()
+  }
+  // fireflies with reflections
+  ctx.globalCompositeOperation = 'lighter'
+  const img = glow('rgba(190,255,90,1)')
+  for (const p of flies) {
+    const x = p.x + Math.sin(t * 0.3 * p.s + p.a) * 1.5
+    const y = p.y + Math.sin(t * 0.5 * p.s + p.b) * 0.4
+    const z = p.z
+    const blink = Math.pow(0.5 + 0.5 * Math.sin(t * (0.8 + p.s) + p.a * 3), 2)
+    const sx = w / 2 + (x / z) * f
+    const sy = hor + ((camY - y) / z) * f
+    const ry = hor + ((camY + y) / z) * f
+    const s = Math.max(2.5, (0.25 / z) * f)
+    ctx.globalAlpha = blink * (0.7 + hover * 0.3)
+    ctx.drawImage(img, sx - s, sy - s, s * 2, s * 2)
+    ctx.globalAlpha = blink * 0.25
+    ctx.drawImage(img, sx - s, ry - s, s * 2, s * 2)
+  }
+  ctx.globalAlpha = 1
+  ctx.globalCompositeOperation = 'source-over'
+}
+
+// --- MIRROR UNIVERSE ---
+const stars = Array.from({ length: 260 }, (_, i) => {
+  const r = rand(900 + i)
+  return { x: r(), y: Math.pow(r(), 1.3), m: Math.pow(r(), 3), p: r() * 6.28 }
+})
+const drawMirror: Draw = (ctx, w, h, t, hover) => {
+  const hor = h * 0.5
+  const g = ctx.createLinearGradient(0, 0, 0, h)
+  g.addColorStop(0, '#000002')
+  g.addColorStop(0.5, '#060b1a')
+  g.addColorStop(1, '#000002')
+  ctx.fillStyle = g
+  ctx.fillRect(0, 0, w, h)
+  ctx.globalCompositeOperation = 'lighter'
+  // nebula glow
+  const neb = ctx.createRadialGradient(w * 0.3, hor * 0.45, 0, w * 0.3, hor * 0.45, w * 0.35)
+  neb.addColorStop(0, 'rgba(80,40,120,0.18)')
+  neb.addColorStop(1, 'rgba(0,0,0,0)')
+  ctx.fillStyle = neb
+  ctx.fillRect(0, 0, w, hor)
+  const nebR = ctx.createRadialGradient(w * 0.3, h - hor * 0.45, 0, w * 0.3, h - hor * 0.45, w * 0.35)
+  nebR.addColorStop(0, 'rgba(80,40,120,0.12)')
+  nebR.addColorStop(1, 'rgba(0,0,0,0)')
+  ctx.fillStyle = nebR
+  ctx.fillRect(0, hor, w, hor)
+  const drift = t * 3
+  for (const s of stars) {
+    const x = ((s.x * w + drift * (0.3 + s.y)) % w + w) % w
+    const y = hor - s.y * hor * 0.98
+    const a = (0.25 + s.m * 0.75) * (0.85 + 0.15 * Math.sin(t + s.p))
+    const size = 0.7 + s.m * 1.6
+    ctx.fillStyle = `rgba(220,230,255,${a})`
+    ctx.fillRect(x, y, size, size)
+    const ry = h - y + Math.sin(t * 1.3 + x * 0.05) * (0.6 + hover)
+    const rx = x + Math.sin(t * 0.9 + y * 0.2) * (0.5 + hover)
+    ctx.fillStyle = `rgba(220,230,255,${a * 0.55})`
+    ctx.fillRect(rx, ry, size, size)
+  }
+  const mx = w * 0.72, my = hor * 0.45, mr = h * 0.07
+  for (const [yy, al] of [[my, 1], [h - my, 0.6]] as const) {
+    const halo = ctx.createRadialGradient(mx, yy, mr, mx, yy, mr * 4)
+    halo.addColorStop(0, `rgba(150,170,230,${0.2 * al})`)
+    halo.addColorStop(1, 'rgba(0,0,0,0)')
+    ctx.fillStyle = halo
+    ctx.fillRect(mx - mr * 4, yy - mr * 4, mr * 8, mr * 8)
+    ctx.fillStyle = `rgba(240,238,228,${0.92 * al})`
+    ctx.beginPath()
+    ctx.arc(mx, yy, mr, 0, Math.PI * 2)
+    ctx.fill()
+  }
+  ctx.globalCompositeOperation = 'source-over'
+  const hz = ctx.createLinearGradient(0, hor - h * 0.06, 0, hor + h * 0.06)
+  hz.addColorStop(0, 'rgba(6,10,22,0)')
+  hz.addColorStop(0.5, 'rgba(10,16,32,0.9)')
+  hz.addColorStop(1, 'rgba(6,10,22,0)')
+  ctx.fillStyle = hz
+  ctx.fillRect(0, hor - h * 0.06, w, h * 0.12)
+}
+
+// --- INFINITE NEON: rows of colourful garlands converging to the centre ---
+const NEON = ['rgba(140,30,255,1)', 'rgba(255,40,150,1)', 'rgba(255,30,30,1)', 'rgba(255,110,20,1)', 'rgba(255,200,40,1)', 'rgba(20,255,100,1)', 'rgba(20,230,220,1)', 'rgba(40,90,255,1)']
+const neonRows = (() => {
+  const r = rand(55)
+  const rows: { x: number; y: number; c: number; mode: number }[] = []
+  for (let gx = 0; gx < 6; gx++)
+    for (let gy = -4; gy < 4; gy++) {
+      if (r() < 0.2) continue
+      const x = 2 + gx * 3.2 + r() * 0.8
+      const y = gy * 3 + 1.4 + r()
+      const c = Math.floor(r() * 8)
+      const mode = r()
+      rows.push({ x, y, c, mode }, { x: -x, y, c, mode })
+    }
+  return rows
+})()
+const drawNeon: Draw = (ctx, w, h, t, hover) => {
+  ctx.globalCompositeOperation = 'lighter'
+  const f = h * 0.55
+  const travel = (t * (3 + hover * 3)) % 1.5
+  for (const row of neonRows) {
+    for (let i = 0; i < 40; i++) {
+      const z = 1 + i * 1.5 - travel
+      if (z < 0.6) continue
+      const sx = w / 2 + (row.x / z) * f
+      const sy = h / 2 + ((row.y - 0.25 * Math.abs(Math.sin(i * 0.9))) / z) * f
+      if (sx < -10 || sx > w + 10 || sy < -10 || sy > h + 10) continue
+      const ci = row.mode < 0.4 ? row.c : row.mode < 0.7 ? (row.c + (i % 2)) % 8 : (row.c + Math.floor(i / 3)) % 8
+      const wave = 0.5 + 0.5 * Math.sin(i * 0.6 - t * 2 + row.c)
+      const s = Math.max(1.6, (0.5 / z) * f * 0.35)
+      ctx.globalAlpha = (0.35 + 0.65 * wave * wave) * Math.min(1, (60 - z) / 30)
+      ctx.drawImage(glow(NEON[ci]), sx - s, sy - s, s * 2, s * 2)
+    }
+  }
+  ctx.globalAlpha = 1
+  ctx.globalCompositeOperation = 'source-over'
+}
+
+// --- ENCHANTED FOREST: three glowing trees with falling particles ---
+const forestTrees = [
+  { x: 0.2, col: 'rgba(255,205,110,1)', halo: 'rgba(255,190,90,', n: 70, spread: 0.13 },
+  { x: 0.5, col: 'rgba(255,140,200,1)', halo: 'rgba(230,120,210,', n: 55, spread: 0.1 },
+  { x: 0.8, col: 'rgba(255,150,190,1)', halo: 'rgba(255,110,170,', n: 90, spread: 0.16 },
+].map((tr, ti) => {
+  const r = rand(700 + ti)
+  const dots = Array.from({ length: tr.n }, () => {
+    const a = r() * Math.PI * 2
+    const d = Math.sqrt(r())
+    return { dx: Math.cos(a) * d * tr.spread, dy: Math.sin(a) * d * tr.spread * 0.7, p: r() * 6.28 }
+  })
+  const fall = Array.from({ length: 26 }, () => ({ dx: (r() - 0.5) * tr.spread * 2, ph: r(), sp: 0.5 + r() }))
+  return { ...tr, dots, fall }
+})
+const drawForest: Draw = (ctx, w, h, t, hover) => {
+  for (const tr of forestTrees) {
+    const cx = tr.x * w, cy = h * 0.38
+    ctx.globalCompositeOperation = 'lighter'
+    const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, w * tr.spread * 1.6)
+    g.addColorStop(0, tr.halo + (0.22 + hover * 0.1) + ')')
+    g.addColorStop(1, 'rgba(0,0,0,0)')
+    ctx.fillStyle = g
+    ctx.fillRect(cx - w * 0.3, cy - w * 0.3, w * 0.6, w * 0.6)
+    ctx.globalCompositeOperation = 'source-over'
+    ctx.strokeStyle = 'rgba(30,22,26,1)'
+    ctx.lineWidth = Math.max(2, w * 0.012)
+    ctx.beginPath()
+    ctx.moveTo(cx, h * 0.82)
+    ctx.quadraticCurveTo(cx + w * 0.02, h * 0.6, cx, cy + h * 0.05)
+    ctx.stroke()
+    ctx.globalCompositeOperation = 'lighter'
+    const img = glow(tr.col)
+    for (const d of tr.dots) {
+      const s = 2.4
+      ctx.globalAlpha = 0.55 + 0.45 * Math.sin(t * 1.2 + d.p)
+      ctx.drawImage(img, cx + d.dx * w - s, cy + d.dy * w - s, s * 2, s * 2)
+    }
+    for (const p of tr.fall) {
+      const k = (t * 0.06 * p.sp + p.ph) % 1
+      const x = cx + p.dx * w + Math.sin(t * p.sp + p.ph * 9) * 6
+      const y = cy + k * h * 0.6
+      ctx.globalAlpha = Math.sin(k * Math.PI) * 0.9
+      ctx.drawImage(img, x - 2, y - 2, 4, 4)
+    }
+    ctx.globalAlpha = 1
+    ctx.globalCompositeOperation = 'source-over'
+  }
+}
+
+// --- INFINITE LANTERNS: hanging red lanterns and sky lanterns rising ---
+const hangs = Array.from({ length: 9 }, (_, i) => {
+  const r = rand(1300 + i)
+  return { x: r(), y: 0.15 + r() * 0.45, s: 0.6 + r() * 0.6, ph: r() * 6.28 }
+})
+const rising = Array.from({ length: 70 }, (_, i) => {
+  const r = rand(1500 + i)
+  return { x: r(), ph: r(), sp: 0.5 + r(), s: 0.3 + r() * r() }
+})
+const drawLanterns: Draw = (ctx, w, h, t, hover) => {
+  ctx.globalCompositeOperation = 'lighter'
+  const img = glow('rgba(255,140,50,1)')
+  for (const p of rising) {
+    const k = (p.ph + t * 0.025 * p.sp * (1 + hover)) % 1
+    const x = p.x * w + Math.sin(t * 0.4 + p.ph * 9) * 4
+    const y = h * (1.05 - k * 1.15)
+    const s = 2 + p.s * 7
+    ctx.globalAlpha = Math.sin(k * Math.PI) * (0.4 + p.s)
+    ctx.drawImage(img, x - s, y - s, s * 2, s * 2)
+  }
+  ctx.globalAlpha = 1
+  for (const l of hangs) {
+    const sw = Math.sin(t * 0.8 + l.ph) * 0.05
+    const cx = l.x * w + sw * 30
+    const cy = l.y * h
+    const rw = h * 0.07 * l.s, rh = h * 0.06 * l.s
+    ctx.globalCompositeOperation = 'lighter'
+    const hg = ctx.createRadialGradient(cx, cy, 0, cx, cy, rw * 3)
+    hg.addColorStop(0, 'rgba(255,60,20,0.35)')
+    hg.addColorStop(1, 'rgba(0,0,0,0)')
+    ctx.fillStyle = hg
+    ctx.fillRect(cx - rw * 3, cy - rw * 3, rw * 6, rw * 6)
+    ctx.globalCompositeOperation = 'source-over'
+    const body = ctx.createRadialGradient(cx - rw * 0.2, cy, 0, cx, cy, rw)
+    body.addColorStop(0, 'rgba(255,170,90,1)')
+    body.addColorStop(0.5, 'rgba(240,40,20,1)')
+    body.addColorStop(1, 'rgba(120,10,5,1)')
+    ctx.fillStyle = body
+    ctx.beginPath()
+    ctx.ellipse(cx, cy, rw, rh, 0, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.fillStyle = 'rgba(230,170,60,1)'
+    ctx.fillRect(cx - rw * 0.4, cy - rh - 2, rw * 0.8, 3)
+    ctx.fillRect(cx - rw * 0.4, cy + rh - 1, rw * 0.8, 3)
+    ctx.strokeStyle = 'rgba(220,40,30,0.9)'
+    ctx.lineWidth = 2
+    ctx.beginPath()
+    ctx.moveTo(cx, cy + rh + 2)
+    ctx.lineTo(cx + sw * 20, cy + rh + rh * 1.2)
+    ctx.stroke()
+  }
+  ctx.globalCompositeOperation = 'source-over'
+}
+
+export const PREVIEWS: Record<WorldId, Draw> = { lights: drawLights, lake: drawLake, mirror: drawMirror, neon: drawNeon, forest: drawForest, lanterns: drawLanterns }
