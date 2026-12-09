@@ -2,7 +2,7 @@
 
 # Night Bloom — Infinite Dreams
 
-**An immersive, endless 3D night space for relaxation: six glowing worlds you can fly through, in the browser or as a Windows app.**
+**An immersive, endless 3D night space for relaxation: seven glowing worlds you can fly through, in the browser or as a Windows app.**
 
 [![Live demo](https://img.shields.io/badge/▶_Live_demo-zhansaaya.github.io%2FNight--Bloom-ff9a3c?style=for-the-badge)](https://zhansaaya.github.io/Night-Bloom/)
 [![Download for Windows](https://img.shields.io/badge/⬇_Windows-Download-4c8dff?style=for-the-badge)](https://github.com/Zhansaaya/Night-Bloom/releases/latest)
@@ -38,6 +38,8 @@ There are **no 3D models, textures or audio files** in the project. Everything �
 | **03 · MIRROR UNIVERSE**<br>A mirror-still lake between the sky and its reflection: stars, moon, nebulae, slow clouds and shooting stars. Rare gusts and drops break the mirror. | **04 · INFINITE NEON**<br>Hundreds of neon garlands in symmetric rows converging to a vanishing point, with independently twinkling LEDs and running light waves. |
 | ![Enchanted Forest](docs/screenshots/forest.jpg) | ![Infinite Lanterns](docs/screenshots/lanterns.jpg) |
 | **05 · ENCHANTED FOREST**<br>An endless procedural forest of tall, many-branched glowing trees in 12 colour families. Each species drops its own particles: star pollen, flowers, sakura petals, glowing orbs, twinkling motes. | **06 · INFINITE LANTERNS**<br>Two kinds of lanterns: Chinese hanging lanterns with gold ornaments and silk tassels swaying on threads, and thousands of paper sky lanterns rising endlessly. |
+| ![The Chandelier Hall](docs/screenshots/hall.jpg) | ![Light writing](docs/screenshots/hall-writing.jpg) |
+| **07 · THE CHANDELIER HALL**<br>An endless dark hall of swaying antique chandeliers with candle bulbs and crystal drops. Endless strands of lights on continuous wires cross the hall at many levels: coloured retro bulbs, clear festoon bulbs and warm fairy lights. Vintage Edison pendants glow with visible filaments, under soft cones of light and floating dust. Now and then an invisible presence passes by and the lights near it falter. | **Light writing**<br>Press **Enter** in the hall and type a word: it is written in the air with glowing dust, while every light in the hall spells it in **Morse code** with soft beeps (Latin, Cyrillic and digits). |
 
 <div align="center">
 
@@ -47,7 +49,8 @@ There are **no 3D models, textures or audio files** in the project. Everything �
 
 ## Features
 
-- **Six endless worlds**: no visible borders, the space continues in every direction.
+- **Seven endless worlds**: no visible borders, the space continues in every direction.
+- **Light writing** in the Chandelier Hall: words written in glowing dust and blinked by the lights in Morse code.
 - **Free flight**: WASD + mouse look, rising and descending, speed boost.
 - **Autopilot** and **observe** modes, plus a **relax / screensaver mode** that slowly cycles through the worlds.
 - **Procedural soundscapes** for every world (Web Audio API), synced with what you see, for example a water drop sound for every ripple.
@@ -90,7 +93,8 @@ There are **no 3D models, textures or audio files** in the project. Everything �
 | Shift | Faster |
 | P | Autopilot ⇄ free flight |
 | O | Stop and observe |
-| 1 – 6 | Switch worlds |
+| 1 – 7 | Switch worlds |
+| Enter | Light writing (in the Chandelier Hall) |
 | H | Hide / show the interface |
 | F / F11 | Fullscreen |
 | Tab | Settings |
@@ -122,10 +126,11 @@ src/
     Engine.ts            renderer, post-processing, FPS limit, adaptive quality, transitions
     Controls.ts          flight controls: free flight, autopilot, observe
     SoftBloomPass.ts     custom bloom
-    worlds/              LightsWorld, LakeWorld, MirrorWorld, NeonWorld, ForestWorld, LanternWorld
+    worlds/              LightsWorld, LakeWorld, MirrorWorld, NeonWorld, ForestWorld, LanternWorld, HallWorld
       Sky.ts, Water.ts, Fireflies.ts, Lotus.ts
       forest/            Tree growth, species, LOD tree visuals, infinite forest streaming
       lanterns/          procedural hanging and sky lantern models
+      hall/              procedural chandeliers, endless light strands, Edison pendants, light cones
   audio/Ambience.ts      procedural soundscapes
   ui/                    menu with live previews, HUD, settings panel
   state/                 app state, persisted settings, translations

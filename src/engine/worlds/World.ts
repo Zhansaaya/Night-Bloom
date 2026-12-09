@@ -20,6 +20,7 @@ export interface WorldContext {
   density: number
   glow: number
   onRipple?: (x: number, z: number, strength: number) => void
+  onSignal?: (name: string) => void
 }
 
 export abstract class World {
@@ -65,6 +66,8 @@ export abstract class World {
   }
 
   abstract setDensity(d: number): void
+  /** Worlds that support light writing implement this. */
+  writeMessage?(text: string, camera: THREE.PerspectiveCamera): void
   setQuality(_q: QualityProfile): void {}
   setRenderSize(_w: number, _h: number): void {}
 

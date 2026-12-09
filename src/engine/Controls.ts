@@ -81,6 +81,7 @@ export class FlyControls {
   }
 
   setPose(pos: THREE.Vector3, yaw: number, pitch: number) {
+    this.intro = null
     this.pos.copy(pos)
     this.vel.set(0, 0, 0)
     this.yaw = this.tYaw = yaw

@@ -14,6 +14,7 @@ import { MirrorWorld } from './worlds/MirrorWorld'
 import { NeonWorld } from './worlds/NeonWorld'
 import { ForestWorld } from './worlds/ForestWorld'
 import { LanternWorld } from './worlds/LanternWorld'
+import { HallWorld } from './worlds/HallWorld'
 import { Ambience } from '../audio/Ambience'
 import { appStore, settingsStore, type FlightMode, type Settings, type WorldId } from '../state/store'
 
@@ -220,12 +221,14 @@ export class Engine {
       density: s.particles,
       glow: s.glow,
       onRipple: (x, z, k) => this.audio.drop(x, z, k),
+      onSignal: (name) => this.audio.signal(name),
     }
     if (id === 'lights') return new LightsWorld(ctx)
     if (id === 'lake') return new LakeWorld(ctx)
     if (id === 'neon') return new NeonWorld(ctx)
     if (id === 'forest') return new ForestWorld(ctx)
     if (id === 'lanterns') return new LanternWorld(ctx)
+    if (id === 'hall') return new HallWorld(ctx)
     return new MirrorWorld(ctx)
   }
 
@@ -301,6 +304,15 @@ export class Engine {
       this.busy = false
       this.runPending()
     }
+  }
+
+  /** Light writing (only in worlds that support it). */
+  writeMessage(text: string) {
+    this.world?.writeMessage?.(text, this.camera)
+  }
+
+  get canWrite() {
+    return !!this.world?.writeMessage
   }
 
   setMode(m: FlightMode) {

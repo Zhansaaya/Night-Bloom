@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { appStore, settingsStore, useStore, WORLD_ORDER, WORLD_TITLES as NAMES, type FlightMode } from '../state/store'
 import { useT } from '../state/i18n'
-import { backToMenu, enterWorld, setMode, startRelax, toggleFullscreen, toggleSettings, toggleSound, toggleUI } from '../actions'
+import { backToMenu, closeWrite, enterWorld, openWrite, setMode, startRelax, toggleFullscreen, toggleSettings, toggleSound, toggleUI, writeMessage } from '../actions'
 
 
 const Icon = ({ d, size = 18 }: { d: string; size?: number }) => (
@@ -19,6 +19,7 @@ const ICONS = {
   soundOn: 'M4 9.5h3.5L12 5.5v13l-4.5-4H4v-5ZM15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11',
   soundOff: 'M4 9.5h3.5L12 5.5v13l-4.5-4H4v-5ZM16 9.5l5 5M21 9.5l-5 5',
   moon: 'M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z',
+  pen: 'M4 20h4L19 9l-4-4L4 16v4ZM13.5 6.5l4 4',
 }
 
 function Btn({ title, onClick, children, active }: { title: string; onClick: () => void; children: ReactNode; active?: boolean }) {
@@ -51,6 +52,7 @@ export default function Hud() {
   const fps = useStore(appStore, (s) => s.fps)
   const sound = useStore(settingsStore, (s) => s.sound)
   const showFps = useStore(settingsStore, (s) => s.showFps)
+  const writeOpen = useStore(appStore, (s) => s.writeOpen)
 
   // the interface quietly fades away when the mouse rests
   const [idle, setIdle] = useState(false)
@@ -128,6 +130,11 @@ export default function Hud() {
           </div>
 
           <div className="hud-group">
+            {world === 'hall' && (
+              <Btn title={t('write')} onClick={openWrite} active={writeOpen}>
+                <Icon d={ICONS.pen} />
+              </Btn>
+            )}
             <Btn title={t('relax')} onClick={() => startRelax()}>
               <Icon d={ICONS.moon} />
             </Btn>
@@ -153,12 +160,45 @@ export default function Hud() {
           {!locked && <div className="look-hint">{t('clickToLook')}</div>}
           <div className={`hints ${hintsVisible ? 'on' : ''}`}>
             <div>{t('hints')}</div>
+            {world === 'hall' && <div>{t('writeHint')}</div>}
             {!(window as unknown as { dreamsDesktop?: unknown }).dreamsDesktop && <div className="hint-small">{t('ctrlNote')}</div>}
           </div>
         </div>
       </div>
 
+      {writeOpen && world === 'hall' && !relax && <MessageBar />}
       {showFps && <div className="fps">{fps} FPS</div>}
     </>
+  )
+}
+
+/** Input for light writing: the word is written in glowing dust and spelled by the lights in Morse code. */
+function MessageBar() {
+  const t = useT()
+  const [text, setText] = useState('')
+  const ref = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    const id = window.setTimeout(() => ref.current?.focus(), 30)
+    return () => clearTimeout(id)
+  }, [])
+  return (
+    <div className="write-bar">
+      <input
+        ref={ref}
+        value={text}
+        maxLength={24}
+        spellCheck={false}
+        placeholder={t('writePlaceholder')}
+        onChange={(e) => setText(e.target.value)}
+        onKeyDown={(e) => {
+          e.stopPropagation()
+          if (e.key === 'Enter') {
+            if (text.trim()) writeMessage(text)
+            else closeWrite()
+          } else if (e.key === 'Escape') closeWrite()
+        }}
+        onBlur={() => window.setTimeout(closeWrite, 150)}
+      />
+    </div>
   )
 }

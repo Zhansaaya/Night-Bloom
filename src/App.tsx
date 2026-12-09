@@ -4,7 +4,7 @@ import { appStore, settingsStore, useStore, WORLD_ORDER } from './state/store'
 import { useT } from './state/i18n'
 import {
   backToMenu, cycleMode, enterWorld, setEngine, setMode, startRelax, stopRelax, toggleFullscreen,
-  toggleSettings, toggleUI,
+  toggleSettings, toggleUI, openWrite,
 } from './actions'
 import Menu from './ui/Menu'
 import Hud from './ui/Hud'
@@ -59,6 +59,13 @@ export default function App() {
         case 'KeyH':
           toggleUI()
           break
+        case 'Enter':
+        case 'NumpadEnter':
+          if (s.world === 'hall') {
+            e.preventDefault()
+            openWrite()
+          }
+          break
         case 'KeyM':
           backToMenu()
           break
@@ -85,7 +92,8 @@ export default function App() {
         case 'Digit3':
         case 'Digit4':
         case 'Digit5':
-        case 'Digit6': {
+        case 'Digit6':
+        case 'Digit7': {
           const w = WORLD_ORDER[Number(e.code.slice(-1)) - 1]
           if (w !== s.world) enterWorld(w)
           break

@@ -9,6 +9,10 @@ const dict = {
   neonDesc: { en: 'Neon garlands running to infinity', ru: 'Неоновые гирлянды, уходящие в бесконечность' },
   forestDesc: { en: 'An endless magical forest', ru: 'Бесконечный волшебный лес' },
   lanternsDesc: { en: 'Hanging and floating lanterns', ru: 'Китайские и небесные фонари' },
+  hallDesc: { en: 'Chandeliers and old lights in the dark', ru: 'Люстры и старые огни в темноте' },
+  write: { en: 'Light writing (Enter)', ru: 'Световое письмо (Enter)' },
+  writePlaceholder: { en: 'Type a word and press Enter', ru: 'Напишите слово и нажмите Enter' },
+  writeHint: { en: 'Enter — write a word in light (Morse code)', ru: 'Enter — написать слово светом (азбука Морзе)' },
   settings: { en: 'Settings', ru: 'Настройки' },
   relax: { en: 'Relax mode', ru: 'Режим отдыха' },
   quit: { en: 'Quit', ru: 'Выход' },
@@ -44,8 +48,8 @@ const dict = {
   off: { en: 'Off', ru: 'Выкл' },
   clickToLook: { en: 'Click to look around with the mouse', ru: 'Нажмите, чтобы осматриваться мышью' },
   hints: {
-    en: 'WASD move · Mouse look · Space up · C / Ctrl down · Shift faster · P autoflight · O observe · 1–6 worlds · H hide UI · F fullscreen · M menu',
-    ru: 'WASD — движение · Мышь — обзор · Space — вверх · C / Ctrl — вниз · Shift — быстрее · P — автополёт · O — наблюдать · 1–6 — миры · H — скрыть UI · F — полный экран · M — меню',
+    en: 'WASD move · Mouse look · Space up · C / Ctrl down · Shift faster · P autoflight · O observe · 1–7 worlds · H hide UI · F fullscreen · M menu',
+    ru: 'WASD — движение · Мышь — обзор · Space — вверх · C / Ctrl — вниз · Shift — быстрее · P — автополёт · O — наблюдать · 1–7 — миры · H — скрыть UI · F — полный экран · M — меню',
   },
   relaxExit: { en: 'Relax mode · press any key to show the interface', ru: 'Режим отдыха · нажмите любую клавишу, чтобы вернуть интерфейс' },
   webglError: {

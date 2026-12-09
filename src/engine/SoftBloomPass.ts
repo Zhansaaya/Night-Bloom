@@ -20,7 +20,12 @@ uniform float uThreshold;
 uniform float uKnee;
 varying vec2 vUv;
 float luma(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
-vec3 S(vec2 o) { return texture2D(tSrc, vUv + uTexel * o).rgb; }
+// broken pixels (NaN / infinity) are ignored, so one bad pixel can never bloom into a white disc
+vec3 S(vec2 o) {
+  vec3 c = texture2D(tSrc, vUv + uTexel * o).rgb;
+  if (any(isnan(c)) || any(isinf(c))) return vec3(0.0);
+  return min(c, vec3(256.0));
+}
 vec3 karis(vec3 a, vec3 b, vec3 c, vec3 d) {
   float wa = 1.0 / (1.0 + luma(a)), wb = 1.0 / (1.0 + luma(b)), wc = 1.0 / (1.0 + luma(c)), wd = 1.0 / (1.0 + luma(d));
   return (a * wa + b * wb + c * wc + d * wd) / (wa + wb + wc + wd);

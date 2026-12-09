@@ -11,6 +11,7 @@ const DESC: Record<WorldId, TKey> = {
   neon: 'neonDesc',
   forest: 'forestDesc',
   lanterns: 'lanternsDesc',
+  hall: 'hallDesc',
 }
 
 export default function Menu() {
@@ -24,7 +25,7 @@ export default function Menu() {
   // one animation loop for all three previews (paused automatically when the tab is hidden)
   useEffect(() => {
     let raf = 0
-    const hv: Record<string, number> = { lights: 0, lake: 0, mirror: 0, neon: 0, forest: 0, lanterns: 0 }
+    const hv: Record<string, number> = { lights: 0, lake: 0, mirror: 0, neon: 0, forest: 0, lanterns: 0, hall: 0 }
     const start = performance.now()
     let last = start
     const loop = (now: number) => {

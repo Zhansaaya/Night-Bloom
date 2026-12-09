@@ -15,7 +15,20 @@ export function mergeParts(parts: { geo: THREE.BufferGeometry; part: number }[])
     const base = pos.length / 3
     for (let i = 0; i < p.count; i++) {
       pos.push(p.getX(i), p.getY(i), p.getZ(i))
-      nor.push(n.getX(i), n.getY(i), n.getZ(i))
+      // the pointed tip of a lathe (radius 0) has no valid normal: a zero or NaN normal turns into
+      // NaN pixels that the bloom spreads into white discs, so replace it with the axis direction
+      let nx = n.getX(i), ny = n.getY(i), nz = n.getZ(i)
+      const len = Math.hypot(nx, ny, nz)
+      if (!(len > 1e-6)) {
+        nx = 0
+        ny = p.getY(i) >= 0 ? 1 : -1
+        nz = 0
+      } else {
+        nx /= len
+        ny /= len
+        nz /= len
+      }
+      nor.push(nx, ny, nz)
       uv.push(u ? u.getX(i) : 0, u ? u.getY(i) : 0)
       pid.push(part)
     }

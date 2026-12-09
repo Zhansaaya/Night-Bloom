@@ -23,6 +23,20 @@ export function setMode(m: FlightMode) {
   engine?.setMode(m)
 }
 
+export function openWrite() {
+  engine?.controls.releasePointer()
+  appStore.set({ writeOpen: true, settingsOpen: false })
+}
+
+export function closeWrite() {
+  appStore.set({ writeOpen: false })
+}
+
+export function writeMessage(text: string) {
+  engine?.writeMessage(text)
+  appStore.set({ writeOpen: false })
+}
+
 export function cycleMode() {
   const m = appStore.get().mode
   setMode(m === 'auto' ? 'free' : 'auto')

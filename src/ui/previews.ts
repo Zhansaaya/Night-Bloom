@@ -352,4 +352,63 @@ const drawLanterns: Draw = (ctx, w, h, t, hover) => {
   ctx.globalCompositeOperation = 'source-over'
 }
 
-export const PREVIEWS: Record<WorldId, Draw> = { lights: drawLights, lake: drawLake, mirror: drawMirror, neon: drawNeon, forest: drawForest, lanterns: drawLanterns }
+// --- THE CHANDELIER HALL: chandeliers, strings of old bulbs and dust ---
+const hallChand = [
+  { x: 0.22, y: 0.32, s: 1.0, ph: 0.3 },
+  { x: 0.62, y: 0.22, s: 0.7, ph: 1.7 },
+  { x: 0.84, y: 0.45, s: 0.5, ph: 2.9 },
+]
+const hallBulbs = (() => {
+  const r = rand(2100)
+  const out: { x: number; y: number; c: string; p: number }[] = []
+  const cols = ['rgba(255,180,70,1)', 'rgba(255,40,30,1)', 'rgba(60,110,255,1)', 'rgba(40,220,90,1)', 'rgba(255,110,30,1)']
+  for (let s = 0; s < 3; s++) {
+    const y0 = 0.55 + s * 0.14, sag = 0.05 + r() * 0.05
+    for (let i = 0; i <= 14; i++) {
+      const u = i / 14
+      out.push({ x: u, y: y0 + sag * (1 - (2 * u - 1) ** 2), c: cols[Math.floor(r() * cols.length)], p: r() * 6.28 })
+    }
+  }
+  return out
+})()
+const drawHall: Draw = (ctx, w, h, t, hover) => {
+  ctx.globalCompositeOperation = 'lighter'
+  for (const c of hallChand) {
+    const sw = Math.sin(t * 0.6 + c.ph) * 0.01
+    const cx = (c.x + sw) * w, cy = c.y * h, R = h * 0.16 * c.s
+    const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, R * 2.4)
+    g.addColorStop(0, `rgba(255,170,90,${0.25 + hover * 0.1})`)
+    g.addColorStop(1, 'rgba(0,0,0,0)')
+    ctx.fillStyle = g
+    ctx.fillRect(cx - R * 2.4, cy - R * 2.4, R * 4.8, R * 4.8)
+    const cone = ctx.createLinearGradient(cx, cy, cx, cy + R * 3)
+    cone.addColorStop(0, 'rgba(255,190,120,0.12)')
+    cone.addColorStop(1, 'rgba(0,0,0,0)')
+    ctx.fillStyle = cone
+    ctx.beginPath()
+    ctx.moveTo(cx - R * 0.3, cy)
+    ctx.lineTo(cx + R * 0.3, cy)
+    ctx.lineTo(cx + R * 1.4, cy + R * 3)
+    ctx.lineTo(cx - R * 1.4, cy + R * 3)
+    ctx.fill()
+    const img = glow('rgba(255,170,80,1)')
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2
+      const bx = cx + Math.cos(a) * R, by = cy + Math.sin(a) * R * 0.25
+      const s = 4 * c.s + 2
+      ctx.globalAlpha = 0.8 + 0.2 * Math.sin(t * 5 + i)
+      ctx.drawImage(img, bx - s, by - s, s * 2, s * 2)
+    }
+    ctx.globalAlpha = 1
+  }
+  for (const b of hallBulbs) {
+    const blink = Math.sin(t * 0.9 + b.p) > 0.97 ? 0.2 : 1
+    ctx.globalAlpha = (0.55 + 0.45 * Math.sin(t * 0.7 + b.p)) * blink
+    const s = 5
+    ctx.drawImage(glow(b.c), b.x * w - s, b.y * h - s, s * 2, s * 2)
+  }
+  ctx.globalAlpha = 1
+  ctx.globalCompositeOperation = 'source-over'
+}
+
+export const PREVIEWS: Record<WorldId, Draw> = { lights: drawLights, lake: drawLake, mirror: drawMirror, neon: drawNeon, forest: drawForest, lanterns: drawLanterns, hall: drawHall }
