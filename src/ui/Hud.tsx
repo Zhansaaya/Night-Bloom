@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { appStore, settingsStore, useStore, WORLD_ORDER, WORLD_TITLES as NAMES, type FlightMode } from '../state/store'
 import { useT } from '../state/i18n'
-import { backToMenu, closeWrite, enterWorld, openWrite, setMode, startRelax, toggleFullscreen, toggleSettings, toggleSound, toggleUI, toggleWinter, writeMessage } from '../actions'
+import { backToMenu, closeWrite, enterWorld, openWrite, setMode, startRelax, toggleFullscreen, toggleSettings, toggleSound, toggleUI, toggleVoid, toggleWinter, writeMessage } from '../actions'
+import VoidPanel from './VoidPanel'
 import WinterPanel from './WinterPanel'
 
 
@@ -21,6 +22,7 @@ const ICONS = {
   soundOff: 'M4 9.5h3.5L12 5.5v13l-4.5-4H4v-5ZM16 9.5l5 5M21 9.5l-5 5',
   moon: 'M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z',
   pen: 'M4 20h4L19 9l-4-4L4 16v4ZM13.5 6.5l4 4',
+  ear: 'M7 9a5 5 0 0 1 10 0c0 3-3 4-3 7a3 3 0 0 1-5.5 1.6M10 9.5a2 2 0 0 1 4 0c0 1.5-1.5 2-1.5 3.5',
   snow: 'M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9.5 4.5 12 7l2.5-2.5M9.5 19.5 12 17l2.5 2.5M5 10.6l1.2 2.4L5 15.4M19 10.6 17.8 13l1.2 2.4',
 }
 
@@ -56,6 +58,7 @@ export default function Hud() {
   const showFps = useStore(settingsStore, (s) => s.showFps)
   const writeOpen = useStore(appStore, (s) => s.writeOpen)
   const winterOpen = useStore(appStore, (s) => s.winterOpen)
+  const voidOpen = useStore(appStore, (s) => s.voidOpen)
 
   // the interface quietly fades away when the mouse rests
   const [idle, setIdle] = useState(false)
@@ -101,7 +104,7 @@ export default function Hud() {
 
       {relax && <div className="relax-note">{t('relaxExit')}</div>}
 
-      <div className={`hud ${hidden ? 'hidden' : ''} ${dim ? 'dim' : ''} ${locked ? 'locked' : ''}`}>
+      <div className={`hud ${hidden ? 'hidden' : ''} ${dim ? 'dim' : ''} ${locked ? 'locked' : ''} ${world === 'void' ? 'void' : ''}`}>
         <div className="hud-top">
           <div className="hud-group modes">
             {modes.map((m) => (
@@ -112,7 +115,7 @@ export default function Hud() {
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => setMode(m)}
               >
-                {t(m)}
+                {world === 'void' && m === 'free' ? t('explore') : t(m)}
               </button>
             ))}
           </div>
@@ -136,6 +139,11 @@ export default function Hud() {
             {world === 'hall' && (
               <Btn title={t('write')} onClick={openWrite} active={writeOpen}>
                 <Icon d={ICONS.pen} />
+              </Btn>
+            )}
+            {world === 'void' && (
+              <Btn title={t('voidSettings')} onClick={toggleVoid} active={voidOpen}>
+                <Icon d={ICONS.ear} />
               </Btn>
             )}
             {world === 'winter' && (
@@ -170,6 +178,7 @@ export default function Hud() {
             <div>{t('hints')}</div>
             {world === 'hall' && <div>{t('writeHint')}</div>}
             {world === 'winter' && <div>{t('winterHint')}</div>}
+            {world === 'void' && <div>{t('voidHint')}</div>}
             {!(window as unknown as { dreamsDesktop?: unknown }).dreamsDesktop && <div className="hint-small">{t('ctrlNote')}</div>}
           </div>
         </div>
@@ -177,6 +186,8 @@ export default function Hud() {
 
       {writeOpen && world === 'hall' && !relax && <MessageBar />}
       {winterOpen && world === 'winter' && !relax && <WinterPanel />}
+      {voidOpen && world === 'void' && !relax && <VoidPanel />}
+      {world === 'void' && <VoidNotice sound={sound} />}
       {showFps && <div className="fps">{fps} FPS</div>}
     </>
   )
@@ -211,4 +222,23 @@ function MessageBar() {
       />
     </div>
   )
+}
+
+/** THE VOID: a short "put on headphones" note, and a clear message if the sound is off. */
+function VoidNotice({ sound }: { sound: boolean }) {
+  const t = useT()
+  const [show, setShow] = useState(true)
+  useEffect(() => {
+    const id = window.setTimeout(() => setShow(false), 7000)
+    return () => clearTimeout(id)
+  }, [])
+  if (!sound) {
+    return (
+      <div className="void-notice on">
+        <div>{t('vSoundOff')}</div>
+        <button className="link" onClick={toggleSound}>{t('vTurnOn')}</button>
+      </div>
+    )
+  }
+  return <div className={`void-notice ${show ? 'on' : ''}`}>{t('vHeadphones')}</div>
 }

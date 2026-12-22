@@ -23,6 +23,8 @@ export interface WorldContext {
   onSignal?: (name: string) => void
   /** continuous weather values for the soundscape (WINTER DREAMS) */
   onWeather?: (w: WeatherSound) => void
+  /** spatial sound of THE VOID (null while the sound is off) */
+  voidSound?: () => import('../../audio/VoidScape').VoidSound | null
 }
 
 export interface WeatherSound {
@@ -50,6 +52,8 @@ export abstract class World {
   abstract bounds: { minY: number; maxY: number }
   abstract autopilot: AutopilotParams
   abstract moveSpeed: number
+  /** a world that is never drawn: the engine only clears the screen to black */
+  blackout = false
   /** Extra things like a skybox or water that should not slow down the fade */
   exposure = 1
 

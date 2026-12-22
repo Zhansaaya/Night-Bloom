@@ -16,6 +16,7 @@ import { ForestWorld } from './worlds/ForestWorld'
 import { LanternWorld } from './worlds/LanternWorld'
 import { HallWorld } from './worlds/HallWorld'
 import { WinterWorld } from './worlds/WinterWorld'
+import { VoidWorld } from './worlds/VoidWorld'
 import { Ambience } from '../audio/Ambience'
 import { appStore, settingsStore, type FlightMode, type Settings, type WorldId } from '../state/store'
 
@@ -224,6 +225,7 @@ export class Engine {
       onRipple: (x, z, k) => this.audio.drop(x, z, k),
       onSignal: (name) => this.audio.signal(name),
       onWeather: (w) => this.audio.weather(w),
+      voidSound: () => this.audio.voidApi(),
     }
     if (id === 'lights') return new LightsWorld(ctx)
     if (id === 'lake') return new LakeWorld(ctx)
@@ -232,6 +234,7 @@ export class Engine {
     if (id === 'lanterns') return new LanternWorld(ctx)
     if (id === 'hall') return new HallWorld(ctx)
     if (id === 'winter') return new WinterWorld(ctx)
+    if (id === 'void') return new VoidWorld(ctx)
     return new MirrorWorld(ctx)
   }
 
@@ -360,7 +363,12 @@ export class Engine {
       this.world.update(dt, this.time, this.camera)
       this.world.beforeRender(this.renderer, this.camera)
     }
-    this.composer.render(dt)
+    if (this.world?.blackout) {
+      // THE VOID: nothing is drawn at all, the screen stays perfectly black
+      this.renderer.setRenderTarget(null)
+      this.renderer.setClearColor(0x000000, 1)
+      this.renderer.clear()
+    } else this.composer.render(dt)
 
     // FPS counter + adaptive resolution
     this.fpsFrames++

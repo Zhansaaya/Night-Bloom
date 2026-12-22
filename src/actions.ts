@@ -15,7 +15,7 @@ export function enterWorld(id: WorldId, mode?: FlightMode) {
 
 export function backToMenu() {
   stopRelax()
-  appStore.set({ settingsOpen: false, uiHidden: false, winterOpen: false })
+  appStore.set({ settingsOpen: false, uiHidden: false, winterOpen: false, voidOpen: false })
   void engine?.exitToMenu()
 }
 
@@ -31,6 +31,11 @@ export function openWrite() {
 export function toggleWinter() {
   engine?.controls.releasePointer()
   appStore.set((s) => ({ winterOpen: !s.winterOpen, settingsOpen: false }))
+}
+
+export function toggleVoid() {
+  engine?.controls.releasePointer()
+  appStore.set((s) => ({ voidOpen: !s.voidOpen, settingsOpen: false }))
 }
 
 export function closeWrite() {
@@ -60,7 +65,7 @@ export function toggleUI() {
 
 export function toggleSettings() {
   engine?.controls.releasePointer()
-  appStore.set((s) => ({ settingsOpen: !s.settingsOpen, winterOpen: false }))
+  appStore.set((s) => ({ settingsOpen: !s.settingsOpen, winterOpen: false, voidOpen: false }))
 }
 
 export function toggleSound() {
@@ -80,7 +85,8 @@ export async function toggleFullscreen() {
 export function startRelax(world?: WorldId) {
   const s = appStore.get()
   appStore.set({ relax: true, uiHidden: true, settingsOpen: false })
-  if (s.screen === 'menu' || world) enterWorld(world ?? s.world ?? 'lights', 'auto')
+  const target = world ?? (s.world === 'void' ? 'lights' : s.world) ?? 'lights'
+  if (s.screen === 'menu' || world || s.world === 'void') enterWorld(target, 'auto')
   else setMode('auto')
   scheduleRelax()
 }
@@ -92,8 +98,9 @@ function scheduleRelax() {
     relaxTimer = window.setTimeout(() => {
       if (!appStore.get().relax) return
       const cur = appStore.get().world
-      const i = cur ? WORLD_ORDER.indexOf(cur) : -1
-      enterWorld(WORLD_ORDER[(i + 1) % WORLD_ORDER.length], 'auto')
+      const calm: WorldId[] = WORLD_ORDER.filter((w) => w !== 'void')
+      const i = cur ? calm.indexOf(cur) : -1
+      enterWorld(calm[(i + 1) % calm.length], 'auto')
       scheduleRelax()
     }, min * 60_000)
   }

@@ -91,13 +91,13 @@ button:focus-visible { outline: 1px solid var(--fg-faint); outline-offset: 4px; 
 }
 
 .worlds {
-  --w: clamp(150px, min(19vw, 27vh), 280px);
-  --gx: clamp(12px, 2.4vw, 52px);
+  --w: clamp(130px, min(16vw, 25vh), 250px);
+  --gx: clamp(10px, 1.8vw, 40px);
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   gap: clamp(8px, 1.6vh, 22px) var(--gx);
-  max-width: calc(var(--w) * 4 + var(--gx) * 3 + 2px);
+  max-width: calc(var(--w) * 5 + var(--gx) * 4 + 2px);
   z-index: 1;
 }
 .world {
@@ -419,3 +419,28 @@ input[type='range']::-moz-range-thumb { width: 11px; height: 11px; border: 0; bo
   .world .desc { opacity: 1; transform: none; }
   .mode { padding: 8px 7px; letter-spacing: 0.12em; }
 }
+
+/* ---------------- THE VOID ---------------- */
+.hud.dim.void { opacity: 0; }
+.void-panel { background: linear-gradient(90deg, rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0.96) 30%); }
+.void-note { font-size: 12px; line-height: 1.6; color: var(--fg-faint); margin: 0 0 24px; }
+.void-notice {
+  position: absolute;
+  left: 50%;
+  top: 58%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: rgba(200, 205, 215, 0.5);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 2.5s ease;
+  z-index: 12;
+}
+.void-notice.on { opacity: 1; }
+.void-notice button { pointer-events: auto; letter-spacing: 0.15em; }

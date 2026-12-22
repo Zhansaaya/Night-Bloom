@@ -1,5 +1,6 @@
 import type { WorldId } from '../state/store'
 import type { WeatherSound } from '../engine/worlds/World'
+import { createVoidScape, type VoidSound } from './VoidScape'
 
 /**
  * Procedural soundscapes built with the Web Audio API. No audio files are needed,
@@ -12,6 +13,7 @@ interface Scape {
   drop?(pan: number, gain: number): void
   signal?(name: string): void
   weather?(w: WeatherSound): void
+  api?: VoidSound
 }
 
 function noiseBuffer(ctx: AudioContext, seconds = 3): AudioBuffer {
@@ -113,6 +115,7 @@ export class Ambience {
       : id === 'lanterns' ? this.lanterns(ctx)
       : id === 'hall' ? this.hall(ctx)
       : id === 'winter' ? this.winter(ctx)
+      : id === 'void' ? createVoidScape(ctx)
       : this.mirror(ctx)
     s.out.gain.value = 0
     s.out.gain.setTargetAtTime(1, ctx.currentTime + 0.2, 1.2)
@@ -131,6 +134,12 @@ export class Ambience {
   /** World events (the passing presence, Morse code beeps). */
   signal(name: string) {
     this.current?.signal?.(name)
+  }
+
+  /** Spatial sound interface of THE VOID, or null when the sound is off. */
+  voidApi(): VoidSound | null {
+    if (!this.enabled || this.currentId !== 'void') return null
+    return this.current?.api ?? null
   }
 
   /** Continuous weather (wind, gusts, snow) for the winter soundscape. */

@@ -2,7 +2,7 @@
 
 # Night Bloom — Infinite Dreams
 
-**An immersive, endless 3D night space for relaxation: eight glowing worlds you can fly through, in the browser or as a Windows app.**
+**An immersive, endless 3D night space for relaxation: eight glowing worlds you can fly through — and one completely dark one you can only hear, in the browser or as a Windows app.**
 
 [![Live demo](https://img.shields.io/badge/▶_Live_demo-zhansaaya.github.io%2FNight--Bloom-ff9a3c?style=for-the-badge)](https://zhansaaya.github.io/Night-Bloom/)
 [![Download for Windows](https://img.shields.io/badge/⬇_Windows-Download-4c8dff?style=for-the-badge)](https://github.com/Zhansaaya/Night-Bloom/releases/latest)
@@ -45,6 +45,18 @@ There are **no 3D models, textures or audio files** in the project. Everything �
 | ![Winter Dreams — lantern forest](docs/screenshots/winter-forest.jpg) | ![Winter Dreams — silent winter](docs/screenshots/winter-silent.jpg) |
 | **C. Lantern forest**<br>An endless snowy forest in every direction: tall firs with snow on every branch and bare trees, hundreds of brass lanterns hanging from the branches at different heights, floating magical lanterns, warm gold against cold blue. | **D. Silent winter**<br>An endless white plain under a huge glowing moon, a dark blue starry sky, gentle snow, very long shadows, a few distant lanterns and soft fog — a calm screensaver. |
 
+### 09 · THE VOID — a sound-only horror experience
+
+An endless living darkness. **The screen stays 100% black the whole time** — nothing is drawn at all, by design. You are not alone: invisible creatures live in a 3D world around you and exist **only as spatial sound** (HRTF), so with headphones you hear exactly where they are.
+
+- **The Runner** sprints past your side, behind your back or across your path.
+- **The Watcher** stands still in the distance, breathing faintly; it vanishes or steps back when you turn to face it, and flees if you come close.
+- **The Stalker** follows you, its steps echoing yours; when you stop it takes one more step; when you turn around it freezes; if you don't look, it creeps up until it breathes right behind your ear — then runs.
+- **The Flyer** passes overhead on irregular wingbeats.
+- **Rare events:** footsteps circling you, something approaching and then running away, sudden steps behind you, whispers all around, scraping, distant calls.
+
+A director keeps **long silences** between encounters, with cooldowns and random choices; creatures react to where you look, how you move, sudden turns and distance. Settings: creature activity, encounter frequency, creature speed, creature volume, the drone of the darkness, random events and your own footsteps. Relax mode never enters this world.
+
 <div align="center">
 
 ![Main menu](docs/screenshots/menu.jpg)
@@ -53,7 +65,7 @@ There are **no 3D models, textures or audio files** in the project. Everything �
 
 ## Features
 
-- **Eight endless worlds**: no visible borders, the space continues in every direction.
+- **Nine endless worlds**: eight glowing ones without visible borders, and *The Void*, a pitch-black world told entirely through 3D sound.
 - **Four winter weathers** in Winter Dreams (snowy night, blizzard, lantern forest, silent winter) that blend into each other live, with their own settings panel: snow density, snowfall speed, wind strength and direction, fog, lantern quantity and brightness, moon brightness and winter sound volume (saved between sessions).
 - **Light writing** in the Chandelier Hall: words written in glowing dust and blinked by the lights in Morse code.
 - **Free flight**: WASD + mouse look, rising and descending, speed boost.
@@ -87,6 +99,7 @@ There are **no 3D models, textures or audio files** in the project. Everything �
 - **Adaptive quality.** The render resolution adjusts to the real frame rate. The app renders at 12 FPS when the window is in the background and pauses when minimized.
 - **Procedural winter on the GPU.** Winter Dreams places trees, lantern posts, street lamps and floating lanterns on endless grids of cells chosen by an integer hash. Every shader can find the objects and lights near any point without lists: the snow cover gets warm light pools and **long analytic moon shadows of the trees** (a 2D DDA walk through the cells, no shadow maps), each snowflake is lit by the nearby lanterns, and the camera uses the same hash on the CPU to avoid trunks.
 - **GPU snowfall.** Up to ~75,000 instanced flakes in three layers move by integrated wind and fall offsets plus turbulence; fast flakes become motion-blurred streaks drawn in screen space. JavaScript only updates a few uniforms per frame.
+- **3D sound instead of graphics.** In The Void every creature owns an HRTF `PannerNode` with distance-based air absorption and reverb; the listener follows the camera, and all footsteps, breathing, whispers, scraping, wings and calls are synthesized on the fly. The renderer simply clears the screen and draws nothing.
 - **No React re-renders in the loop.** The engine lives outside React; the UI subscribes to small store slices.
 
 ## Controls
@@ -100,8 +113,8 @@ There are **no 3D models, textures or audio files** in the project. Everything �
 | Shift | Faster |
 | P | Autopilot ⇄ free flight |
 | O | Stop and observe |
-| 1 – 8 | Switch worlds |
-| Enter | Light writing (Chandelier Hall) / winter weather panel (Winter Dreams) |
+| 1 – 9 | Switch worlds |
+| Enter | Light writing (Chandelier Hall) / winter weather panel (Winter Dreams) / settings (The Void) |
 | N | Next winter weather (Winter Dreams) |
 | H | Hide / show the interface |
 | F / F11 | Fullscreen |
@@ -134,13 +147,14 @@ src/
     Engine.ts            renderer, post-processing, FPS limit, adaptive quality, transitions
     Controls.ts          flight controls: free flight, autopilot, observe
     SoftBloomPass.ts     custom bloom
-    worlds/              LightsWorld, LakeWorld, MirrorWorld, NeonWorld, ForestWorld, LanternWorld, HallWorld, WinterWorld
+    worlds/              LightsWorld, LakeWorld, MirrorWorld, NeonWorld, ForestWorld, LanternWorld, HallWorld, WinterWorld, VoidWorld
       Sky.ts, Water.ts, Fireflies.ts, Lotus.ts
       forest/            Tree growth, species, LOD tree visuals, infinite forest streaming
       lanterns/          procedural hanging and sky lantern models
       hall/              procedural chandeliers, endless light strands, Edison pendants, light cones
       winter/            weather modes, terrain + cell hash (GPU and CPU), snow, ground, firs, lanterns
   audio/Ambience.ts      procedural soundscapes
+  audio/VoidScape.ts     spatial (HRTF) creature voices and the drone of The Void
   ui/                    menu with live previews, HUD, settings and winter weather panels
   state/                 app state, persisted settings, translations
 electron/                desktop app (main process + preload)

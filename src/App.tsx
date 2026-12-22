@@ -4,7 +4,7 @@ import { appStore, settingsStore, useStore, WORLD_ORDER } from './state/store'
 import { useT } from './state/i18n'
 import {
   backToMenu, cycleMode, enterWorld, setEngine, setMode, startRelax, stopRelax, toggleFullscreen,
-  toggleSettings, toggleUI, openWrite, toggleWinter,
+  toggleSettings, toggleUI, openWrite, toggleWinter, toggleVoid,
 } from './actions'
 import { nextWeather } from './state/winter'
 import Menu from './ui/Menu'
@@ -68,6 +68,9 @@ export default function App() {
           } else if (s.world === 'winter') {
             e.preventDefault()
             toggleWinter()
+          } else if (s.world === 'void') {
+            e.preventDefault()
+            toggleVoid()
           }
           break
         case 'KeyN':
@@ -87,7 +90,7 @@ export default function App() {
           toggleSettings()
           break
         case 'Escape':
-          if (s.settingsOpen || s.winterOpen) appStore.set({ settingsOpen: false, winterOpen: false })
+          if (s.settingsOpen || s.winterOpen || s.voidOpen) appStore.set({ settingsOpen: false, winterOpen: false, voidOpen: false })
           break
         case 'Slash':
         case 'F1':
@@ -101,7 +104,8 @@ export default function App() {
         case 'Digit5':
         case 'Digit6':
         case 'Digit7':
-        case 'Digit8': {
+        case 'Digit8':
+        case 'Digit9': {
           const w = WORLD_ORDER[Number(e.code.slice(-1)) - 1]
           if (w !== s.world) enterWorld(w)
           break

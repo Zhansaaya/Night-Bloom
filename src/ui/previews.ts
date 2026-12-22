@@ -503,4 +503,20 @@ const drawWinter: Draw = (ctx, w, h, t, hover) => {
   }
 }
 
-export const PREVIEWS: Record<WorldId, Draw> = { lights: drawLights, lake: drawLake, mirror: drawMirror, neon: drawNeon, forest: drawForest, lanterns: drawLanterns, hall: drawHall, winter: drawWinter }
+// --- THE VOID: nothing to see; only faint rings of sound pass through the dark ---
+const drawVoid: Draw = (ctx, w, h, t, hover) => {
+  ctx.fillStyle = '#000'
+  ctx.fillRect(0, 0, w, h)
+  const cx = w / 2, cy = h / 2
+  ctx.lineWidth = 1
+  for (let i = 0; i < 4; i++) {
+    const k = ((t * 0.12 + i / 4) % 1)
+    const a = (1 - k) * (0.05 + hover * 0.06)
+    ctx.strokeStyle = `rgba(150,160,175,${a})`
+    ctx.beginPath()
+    ctx.arc(cx + Math.sin(t * 0.3 + i) * w * 0.12, cy, k * h * 0.55, 0, Math.PI * 2)
+    ctx.stroke()
+  }
+}
+
+export const PREVIEWS: Record<WorldId, Draw> = { void: drawVoid, lights: drawLights, lake: drawLake, mirror: drawMirror, neon: drawNeon, forest: drawForest, lanterns: drawLanterns, hall: drawHall, winter: drawWinter }
