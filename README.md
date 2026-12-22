@@ -2,7 +2,7 @@
 
 # Night Bloom — Infinite Dreams
 
-**An immersive, endless 3D night space for relaxation: seven glowing worlds you can fly through, in the browser or as a Windows app.**
+**An immersive, endless 3D night space for relaxation: eight glowing worlds you can fly through, in the browser or as a Windows app.**
 
 [![Live demo](https://img.shields.io/badge/▶_Live_demo-zhansaaya.github.io%2FNight--Bloom-ff9a3c?style=for-the-badge)](https://zhansaaya.github.io/Night-Bloom/)
 [![Download for Windows](https://img.shields.io/badge/⬇_Windows-Download-4c8dff?style=for-the-badge)](https://github.com/Zhansaaya/Night-Bloom/releases/latest)
@@ -14,7 +14,7 @@
 ![Vite](https://img.shields.io/badge/Vite-5-646CFF?logo=vite&logoColor=white)
 ![Electron](https://img.shields.io/badge/Electron-33-47848F?logo=electron&logoColor=white)
 
-![Night Bloom — six worlds](docs/preview.jpg)
+![Night Bloom](docs/preview.jpg)
 
 [Русская версия](README.ru.md)
 
@@ -40,6 +40,10 @@ There are **no 3D models, textures or audio files** in the project. Everything �
 | **05 · ENCHANTED FOREST**<br>An endless procedural forest of tall, many-branched glowing trees in 12 colour families. Each species drops its own particles: star pollen, flowers, sakura petals, glowing orbs, twinkling motes. | **06 · INFINITE LANTERNS**<br>Two kinds of lanterns: Chinese hanging lanterns with gold ornaments and silk tassels swaying on threads, and thousands of paper sky lanterns rising endlessly. |
 | ![The Chandelier Hall](docs/screenshots/hall.jpg) | ![Light writing](docs/screenshots/hall-writing.jpg) |
 | **07 · THE CHANDELIER HALL**<br>An endless dark hall of swaying antique chandeliers with candle bulbs and crystal drops. Endless strands of lights on continuous wires cross the hall at many levels: coloured retro bulbs, clear festoon bulbs and warm fairy lights. Vintage Edison pendants glow with visible filaments, under soft cones of light and floating dust. Now and then an invisible presence passes by and the lights near it falter. | **Light writing**<br>Press **Enter** in the hall and type a word: it is written in the air with glowing dust, while every light in the hall spells it in **Morse code** with soft beeps (Latin, Cyrillic and digits). |
+| ![Winter Dreams — snowy night](docs/screenshots/winter-snowy.jpg) | ![Winter Dreams — blizzard](docs/screenshots/winter-blizzard.jpg) |
+| **08 · WINTER DREAMS — A. Snowy night**<br>An endless winter night: moonlit white snow to the horizon, snow-covered firs and bare trees, long blue moon shadows, warm golden lanterns on crook posts, street lamps with light shafts, glittering snow crystals and calm falling snow that catches the lantern light. | **B. Blizzard**<br>Dense, wind-driven snow: diagonal and horizontal streaks, gusts that rise and fall, swirling turbulence, waves of blowing snow in the fog, snow drifting along the ground, swinging lanterns and bending crowns. Visibility drops in the gusts, but the night never turns white. |
+| ![Winter Dreams — lantern forest](docs/screenshots/winter-forest.jpg) | ![Winter Dreams — silent winter](docs/screenshots/winter-silent.jpg) |
+| **C. Lantern forest**<br>An endless snowy forest in every direction: tall firs with snow on every branch and bare trees, hundreds of brass lanterns hanging from the branches at different heights, floating magical lanterns, warm gold against cold blue. | **D. Silent winter**<br>An endless white plain under a huge glowing moon, a dark blue starry sky, gentle snow, very long shadows, a few distant lanterns and soft fog — a calm screensaver. |
 
 <div align="center">
 
@@ -49,11 +53,12 @@ There are **no 3D models, textures or audio files** in the project. Everything �
 
 ## Features
 
-- **Seven endless worlds**: no visible borders, the space continues in every direction.
+- **Eight endless worlds**: no visible borders, the space continues in every direction.
+- **Four winter weathers** in Winter Dreams (snowy night, blizzard, lantern forest, silent winter) that blend into each other live, with their own settings panel: snow density, snowfall speed, wind strength and direction, fog, lantern quantity and brightness, moon brightness and winter sound volume (saved between sessions).
 - **Light writing** in the Chandelier Hall: words written in glowing dust and blinked by the lights in Morse code.
 - **Free flight**: WASD + mouse look, rising and descending, speed boost.
 - **Autopilot** and **observe** modes, plus a **relax / screensaver mode** that slowly cycles through the worlds.
-- **Procedural soundscapes** for every world (Web Audio API), synced with what you see, for example a water drop sound for every ripple.
+- **Procedural soundscapes** for every world (Web Audio API), synced with what you see, for example a water drop sound for every ripple, or winter wind that howls louder with every gust of the blizzard.
 - **Settings saved between sessions**: movement speed, glow, bloom, particle amount, graphics quality, FPS limit, mouse sensitivity, volume, language (English / Russian).
 - **One code base, two targets**: a website (Chrome / Edge) and a standalone **Windows app** with an installer and a portable `.exe`.
 
@@ -80,6 +85,8 @@ There are **no 3D models, textures or audio files** in the project. Everything �
 - **Planar reflections** with an oblique clip plane for the lake worlds. Wave normals are filtered with distance, so the water never sparkles noisily.
 - **All motion runs on the GPU.** Firefly trails, falling petals, rising lanterns and swaying garlands are analytic functions of time inside shaders, with no per-frame JavaScript loops.
 - **Adaptive quality.** The render resolution adjusts to the real frame rate. The app renders at 12 FPS when the window is in the background and pauses when minimized.
+- **Procedural winter on the GPU.** Winter Dreams places trees, lantern posts, street lamps and floating lanterns on endless grids of cells chosen by an integer hash. Every shader can find the objects and lights near any point without lists: the snow cover gets warm light pools and **long analytic moon shadows of the trees** (a 2D DDA walk through the cells, no shadow maps), each snowflake is lit by the nearby lanterns, and the camera uses the same hash on the CPU to avoid trunks.
+- **GPU snowfall.** Up to ~75,000 instanced flakes in three layers move by integrated wind and fall offsets plus turbulence; fast flakes become motion-blurred streaks drawn in screen space. JavaScript only updates a few uniforms per frame.
 - **No React re-renders in the loop.** The engine lives outside React; the UI subscribes to small store slices.
 
 ## Controls
@@ -93,8 +100,9 @@ There are **no 3D models, textures or audio files** in the project. Everything �
 | Shift | Faster |
 | P | Autopilot ⇄ free flight |
 | O | Stop and observe |
-| 1 – 7 | Switch worlds |
-| Enter | Light writing (in the Chandelier Hall) |
+| 1 – 8 | Switch worlds |
+| Enter | Light writing (Chandelier Hall) / winter weather panel (Winter Dreams) |
+| N | Next winter weather (Winter Dreams) |
 | H | Hide / show the interface |
 | F / F11 | Fullscreen |
 | Tab | Settings |
@@ -126,13 +134,14 @@ src/
     Engine.ts            renderer, post-processing, FPS limit, adaptive quality, transitions
     Controls.ts          flight controls: free flight, autopilot, observe
     SoftBloomPass.ts     custom bloom
-    worlds/              LightsWorld, LakeWorld, MirrorWorld, NeonWorld, ForestWorld, LanternWorld, HallWorld
+    worlds/              LightsWorld, LakeWorld, MirrorWorld, NeonWorld, ForestWorld, LanternWorld, HallWorld, WinterWorld
       Sky.ts, Water.ts, Fireflies.ts, Lotus.ts
       forest/            Tree growth, species, LOD tree visuals, infinite forest streaming
       lanterns/          procedural hanging and sky lantern models
       hall/              procedural chandeliers, endless light strands, Edison pendants, light cones
+      winter/            weather modes, terrain + cell hash (GPU and CPU), snow, ground, firs, lanterns
   audio/Ambience.ts      procedural soundscapes
-  ui/                    menu with live previews, HUD, settings panel
+  ui/                    menu with live previews, HUD, settings and winter weather panels
   state/                 app state, persisted settings, translations
 electron/                desktop app (main process + preload)
 .github/workflows/       automatic deployment to GitHub Pages

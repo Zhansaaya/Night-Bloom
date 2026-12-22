@@ -44,6 +44,11 @@ export class FlyControls {
   invertY = false
   moveSpeed = 5
   bounds = { minY: -Infinity, maxY: Infinity }
+  /** optional ground height (the camera keeps groundClear above it; autoflight altitude is relative to it) */
+  ground: ((x: number, z: number) => number) | null = null
+  groundClear = 1.7
+  /** optional collision push-out */
+  avoid: ((p: THREE.Vector3) => void) | null = null
   autopilot: AutopilotParams = { speed: 4, climb: 0, wander: 0.4, pitch: 0 }
   onModeChange?: (m: FlightMode) => void
   onPointerLock?: (locked: boolean) => void
@@ -284,7 +289,12 @@ export class FlyControls {
       if (orbitVel) this.desired.copy(orbitVel)
       else this.desired.set(-Math.sin(heading), 0, -Math.cos(heading)).multiplyScalar(sp)
       if (ap.altitude) {
-        const target = ap.altitude.base + ap.altitude.amp * Math.sin((this.autoTime / ap.altitude.period) * Math.PI * 2)
+        let target = ap.altitude.base + ap.altitude.amp * Math.sin((this.autoTime / ap.altitude.period) * Math.PI * 2)
+        if (this.ground) {
+          // follow the hills: look a little ahead so the flight is smooth
+          const ahead = this.ground(this.pos.x + this.vel.x * 1.5, this.pos.z + this.vel.z * 1.5)
+          target += Math.max(ahead, this.ground(this.pos.x, this.pos.z))
+        }
         this.desired.y = THREE.MathUtils.clamp((target - this.pos.y) * 0.4, -1.2, 1.2)
       } else {
         this.desired.y = ap.climb * this.speedMul * (0.75 + 0.25 * Math.sin(this.autoTime * 0.07))
@@ -300,8 +310,10 @@ export class FlyControls {
     }
 
     this.pos.addScaledVector(this.vel, dt)
-    if (this.pos.y < this.bounds.minY) {
-      this.pos.y = this.bounds.minY
+    this.avoid?.(this.pos)
+    const minY = this.ground ? Math.max(this.bounds.minY, this.ground(this.pos.x, this.pos.z) + this.groundClear) : this.bounds.minY
+    if (this.pos.y < minY) {
+      this.pos.y = minY
       if (this.vel.y < 0) this.vel.y = 0
     }
     if (this.pos.y > this.bounds.maxY) {

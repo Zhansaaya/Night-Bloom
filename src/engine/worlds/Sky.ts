@@ -188,6 +188,8 @@ export class Sky {
   private nextMeteor = 8
   private starCount: number
   private domeUniforms: Record<string, THREE.IUniform>
+  /** uniforms of the stars (uStarBright, uClouds) for worlds that change the sky live */
+  starUniforms: Record<string, THREE.IUniform> = {}
 
   constructor(shared: SharedUniforms, o: SkyOptions, withMeteors = false) {
     const cloudU = { uClouds: { value: o.clouds }, uOct: { value: o.octaves } }
@@ -236,14 +238,15 @@ export class Sky {
     const sg = new THREE.BufferGeometry()
     sg.setAttribute('position', new THREE.BufferAttribute(pos, 3))
     sg.setAttribute('aStar', new THREE.BufferAttribute(st, 4))
+    this.starUniforms = {
+      uCamPos: shared.uCamPos,
+      uTime: shared.uTime,
+      uProjScale: shared.uProjScale,
+      uStarBright: { value: o.starBright },
+      ...cloudU,
+    }
     const sm = new THREE.ShaderMaterial({
-      uniforms: {
-        uCamPos: shared.uCamPos,
-        uTime: shared.uTime,
-        uProjScale: shared.uProjScale,
-        uStarBright: { value: o.starBright },
-        ...cloudU,
-      },
+      uniforms: this.starUniforms,
       vertexShader: STAR_VERT,
       fragmentShader: STAR_FRAG,
       blending: THREE.AdditiveBlending,
@@ -282,6 +285,11 @@ export class Sky {
       this.meteor.renderOrder = -8
       this.group.add(this.meteor)
     }
+  }
+
+  /** live sky uniforms: uMoonDir, uMoonSize, uMoonBright, uZenith, uHorizon, uHaze, uClouds */
+  get uniforms(): Record<string, THREE.IUniform> {
+    return this.domeUniforms
   }
 
   get moonDir(): THREE.Vector3 {

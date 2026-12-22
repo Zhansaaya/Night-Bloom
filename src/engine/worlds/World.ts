@@ -21,6 +21,17 @@ export interface WorldContext {
   glow: number
   onRipple?: (x: number, z: number, strength: number) => void
   onSignal?: (name: string) => void
+  /** continuous weather values for the soundscape (WINTER DREAMS) */
+  onWeather?: (w: WeatherSound) => void
+}
+
+export interface WeatherSound {
+  wind: number
+  gust: number
+  hiss: number
+  lantern: number
+  calm: number
+  volume: number
 }
 
 export abstract class World {
@@ -68,6 +79,10 @@ export abstract class World {
   abstract setDensity(d: number): void
   /** Worlds that support light writing implement this. */
   writeMessage?(text: string, camera: THREE.PerspectiveCamera): void
+  /** Worlds with a ground: its height, so the camera never sinks into it. */
+  groundAt?(x: number, z: number): number
+  /** Worlds with solid objects push the camera out of them. */
+  avoid?(p: THREE.Vector3): void
   setQuality(_q: QualityProfile): void {}
   setRenderSize(_w: number, _h: number): void {}
 

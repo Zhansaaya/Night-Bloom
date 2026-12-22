@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { appStore, settingsStore, useStore, WORLD_ORDER, WORLD_TITLES as NAMES, type FlightMode } from '../state/store'
 import { useT } from '../state/i18n'
-import { backToMenu, closeWrite, enterWorld, openWrite, setMode, startRelax, toggleFullscreen, toggleSettings, toggleSound, toggleUI, writeMessage } from '../actions'
+import { backToMenu, closeWrite, enterWorld, openWrite, setMode, startRelax, toggleFullscreen, toggleSettings, toggleSound, toggleUI, toggleWinter, writeMessage } from '../actions'
+import WinterPanel from './WinterPanel'
 
 
 const Icon = ({ d, size = 18 }: { d: string; size?: number }) => (
@@ -20,6 +21,7 @@ const ICONS = {
   soundOff: 'M4 9.5h3.5L12 5.5v13l-4.5-4H4v-5ZM16 9.5l5 5M21 9.5l-5 5',
   moon: 'M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z',
   pen: 'M4 20h4L19 9l-4-4L4 16v4ZM13.5 6.5l4 4',
+  snow: 'M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9.5 4.5 12 7l2.5-2.5M9.5 19.5 12 17l2.5 2.5M5 10.6l1.2 2.4L5 15.4M19 10.6 17.8 13l1.2 2.4',
 }
 
 function Btn({ title, onClick, children, active }: { title: string; onClick: () => void; children: ReactNode; active?: boolean }) {
@@ -53,6 +55,7 @@ export default function Hud() {
   const sound = useStore(settingsStore, (s) => s.sound)
   const showFps = useStore(settingsStore, (s) => s.showFps)
   const writeOpen = useStore(appStore, (s) => s.writeOpen)
+  const winterOpen = useStore(appStore, (s) => s.winterOpen)
 
   // the interface quietly fades away when the mouse rests
   const [idle, setIdle] = useState(false)
@@ -135,6 +138,11 @@ export default function Hud() {
                 <Icon d={ICONS.pen} />
               </Btn>
             )}
+            {world === 'winter' && (
+              <Btn title={t('weather')} onClick={toggleWinter} active={winterOpen}>
+                <Icon d={ICONS.snow} />
+              </Btn>
+            )}
             <Btn title={t('relax')} onClick={() => startRelax()}>
               <Icon d={ICONS.moon} />
             </Btn>
@@ -161,12 +169,14 @@ export default function Hud() {
           <div className={`hints ${hintsVisible ? 'on' : ''}`}>
             <div>{t('hints')}</div>
             {world === 'hall' && <div>{t('writeHint')}</div>}
+            {world === 'winter' && <div>{t('winterHint')}</div>}
             {!(window as unknown as { dreamsDesktop?: unknown }).dreamsDesktop && <div className="hint-small">{t('ctrlNote')}</div>}
           </div>
         </div>
       </div>
 
       {writeOpen && world === 'hall' && !relax && <MessageBar />}
+      {winterOpen && world === 'winter' && !relax && <WinterPanel />}
       {showFps && <div className="fps">{fps} FPS</div>}
     </>
   )

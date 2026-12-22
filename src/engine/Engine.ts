@@ -15,6 +15,7 @@ import { NeonWorld } from './worlds/NeonWorld'
 import { ForestWorld } from './worlds/ForestWorld'
 import { LanternWorld } from './worlds/LanternWorld'
 import { HallWorld } from './worlds/HallWorld'
+import { WinterWorld } from './worlds/WinterWorld'
 import { Ambience } from '../audio/Ambience'
 import { appStore, settingsStore, type FlightMode, type Settings, type WorldId } from '../state/store'
 
@@ -222,6 +223,7 @@ export class Engine {
       glow: s.glow,
       onRipple: (x, z, k) => this.audio.drop(x, z, k),
       onSignal: (name) => this.audio.signal(name),
+      onWeather: (w) => this.audio.weather(w),
     }
     if (id === 'lights') return new LightsWorld(ctx)
     if (id === 'lake') return new LakeWorld(ctx)
@@ -229,6 +231,7 @@ export class Engine {
     if (id === 'forest') return new ForestWorld(ctx)
     if (id === 'lanterns') return new LanternWorld(ctx)
     if (id === 'hall') return new HallWorld(ctx)
+    if (id === 'winter') return new WinterWorld(ctx)
     return new MirrorWorld(ctx)
   }
 
@@ -248,6 +251,8 @@ export class Engine {
         await this.tweens.to(0.9, (k) => (this.final.uniforms.uFade.value = from * (1 - k)), ease.inOutSine)
         this.world.dispose()
         this.world = null
+        this.controls.ground = null
+        this.controls.avoid = null
       }
       this.final.uniforms.uFade.value = 0
       const w = this.createWorld(id)
@@ -258,6 +263,8 @@ export class Engine {
       this.controls.bounds = w.bounds
       this.controls.autopilot = w.autopilot
       this.controls.moveSpeed = w.moveSpeed
+      this.controls.ground = w.groundAt ? (x, z) => w.groundAt!(x, z) : null
+      this.controls.avoid = w.avoid ? (p) => w.avoid!(p) : null
       this.controls.mode = mode
       this.controls.setPose(w.start.pos, w.start.yaw, w.start.pitch)
       this.controls.startIntro(w.start.pos.clone().add(w.start.introOffset), w.start.pos, 4.2)
@@ -296,6 +303,8 @@ export class Engine {
     } finally {
       this.world?.dispose()
       this.world = null
+      this.controls.ground = null
+      this.controls.avoid = null
       this.renderPass.scene = new THREE.Scene()
       this.renderer.setRenderTarget(null)
       this.renderer.clear()

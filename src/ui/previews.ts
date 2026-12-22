@@ -411,4 +411,96 @@ const drawHall: Draw = (ctx, w, h, t, hover) => {
   ctx.globalCompositeOperation = 'source-over'
 }
 
-export const PREVIEWS: Record<WorldId, Draw> = { lights: drawLights, lake: drawLake, mirror: drawMirror, neon: drawNeon, forest: drawForest, lanterns: drawLanterns, hall: drawHall }
+// --- WINTER DREAMS: moonlit snow, firs, warm lanterns and falling snow ---
+const winterFlakes = (() => {
+  const r = rand(808)
+  return Array.from({ length: 140 }, () => ({ x: r(), y: r(), s: 0.5 + r() * 1.6, v: 0.04 + r() * 0.06, p: r() * 6.28 }))
+})()
+const winterFirs = (() => {
+  const r = rand(909)
+  return Array.from({ length: 9 }, (_, i) => ({ x: (i + 0.2 + r() * 0.6) / 9, s: 0.5 + r() * 0.6 })).sort((a, b) => a.s - b.s)
+})()
+const winterLamps = [
+  { x: 0.3, y: 0.66, s: 1 },
+  { x: 0.71, y: 0.6, s: 0.7 },
+  { x: 0.52, y: 0.57, s: 0.5 },
+]
+const drawWinter: Draw = (ctx, w, h, t, hover) => {
+  const sky = ctx.createLinearGradient(0, 0, 0, h)
+  sky.addColorStop(0, '#01030b')
+  sky.addColorStop(0.62, '#0d1628')
+  sky.addColorStop(1, '#0d1628')
+  ctx.fillStyle = sky
+  ctx.fillRect(0, 0, w, h)
+  // moon
+  const mx = w * 0.74, my = h * 0.2, mr = h * 0.06
+  const mg = ctx.createRadialGradient(mx, my, 0, mx, my, mr * 6)
+  mg.addColorStop(0, 'rgba(170,190,240,0.35)')
+  mg.addColorStop(1, 'rgba(0,0,0,0)')
+  ctx.fillStyle = mg
+  ctx.fillRect(mx - mr * 6, my - mr * 6, mr * 12, mr * 12)
+  ctx.fillStyle = '#f2efe6'
+  ctx.beginPath()
+  ctx.arc(mx, my, mr, 0, Math.PI * 2)
+  ctx.fill()
+  // snowy hills
+  const horizon = h * 0.62
+  const gr = ctx.createLinearGradient(0, horizon, 0, h)
+  gr.addColorStop(0, '#5d6b86')
+  gr.addColorStop(1, '#b9c4d8')
+  ctx.fillStyle = gr
+  ctx.beginPath()
+  ctx.moveTo(0, h)
+  for (let i = 0; i <= 20; i++) ctx.lineTo((i / 20) * w, horizon + Math.sin(i * 0.7) * h * 0.015)
+  ctx.lineTo(w, h)
+  ctx.fill()
+  // firs with snow
+  for (const f of winterFirs) {
+    const bx = f.x * w, by = horizon + h * 0.03 * f.s, H = h * 0.38 * f.s, W = H * 0.28
+    for (let k = 0; k < 4; k++) {
+      const y0 = by - (H * k) / 4.5, ww = W * (1 - k / 4.6)
+      ctx.fillStyle = `rgba(${6 + f.s * 6},${14 + f.s * 8},${18 + f.s * 10},1)`
+      ctx.beginPath()
+      ctx.moveTo(bx - ww, y0)
+      ctx.lineTo(bx, y0 - H * 0.36)
+      ctx.lineTo(bx + ww, y0)
+      ctx.fill()
+      ctx.fillStyle = `rgba(215,225,240,${0.5 + f.s * 0.3})`
+      ctx.beginPath()
+      ctx.moveTo(bx - ww * 0.55, y0 - H * 0.16)
+      ctx.lineTo(bx, y0 - H * 0.36)
+      ctx.lineTo(bx + ww * 0.3, y0 - H * 0.2)
+      ctx.fill()
+    }
+  }
+  // lanterns: post, warm glow and a pool of light on the snow
+  ctx.globalCompositeOperation = 'lighter'
+  for (const l of winterLamps) {
+    const lx = l.x * w, ly = l.y * h, s = l.s
+    const fl = 0.9 + 0.1 * Math.sin(t * 7 + l.x * 20)
+    const pool = ctx.createRadialGradient(lx, ly + h * 0.12 * s, 0, lx, ly + h * 0.12 * s, h * 0.18 * s)
+    pool.addColorStop(0, `rgba(255,160,70,${0.32 * fl})`)
+    pool.addColorStop(1, 'rgba(0,0,0,0)')
+    ctx.fillStyle = pool
+    ctx.fillRect(lx - h * 0.3, ly - h * 0.1, h * 0.6, h * 0.5)
+    const sz = (10 + hover * 4) * s * fl
+    ctx.drawImage(glow('rgba(255,170,80,1)'), lx - sz * 2, ly - sz * 2, sz * 4, sz * 4)
+  }
+  ctx.globalCompositeOperation = 'source-over'
+  ctx.fillStyle = '#05070b'
+  for (const l of winterLamps) {
+    const lx = l.x * w, ly = l.y * h, s = l.s
+    ctx.fillRect(lx - 1, ly + 5 * s, 2, h * 0.12 * s)
+  }
+  // falling snow
+  ctx.fillStyle = 'rgba(235,240,255,0.85)'
+  for (const f of winterFlakes) {
+    const y = ((f.y + t * f.v) % 1) * h
+    const x = ((f.x + Math.sin(t * 0.8 + f.p) * 0.01 + t * 0.006) % 1) * w
+    ctx.beginPath()
+    ctx.arc(x, y, f.s, 0, Math.PI * 2)
+    ctx.fill()
+  }
+}
+
+export const PREVIEWS: Record<WorldId, Draw> = { lights: drawLights, lake: drawLake, mirror: drawMirror, neon: drawNeon, forest: drawForest, lanterns: drawLanterns, hall: drawHall, winter: drawWinter }

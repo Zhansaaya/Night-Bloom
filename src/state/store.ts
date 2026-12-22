@@ -1,11 +1,11 @@
 import { useSyncExternalStore } from 'react'
 
-export type WorldId = 'lights' | 'lake' | 'mirror' | 'neon' | 'forest' | 'lanterns' | 'hall'
+export type WorldId = 'lights' | 'lake' | 'mirror' | 'neon' | 'forest' | 'lanterns' | 'hall' | 'winter'
 export type Quality = 'auto' | 'low' | 'medium' | 'high'
 export type FlightMode = 'free' | 'auto' | 'observe'
 export type Lang = 'ru' | 'en'
 
-export const WORLD_ORDER: WorldId[] = ['lights', 'lake', 'mirror', 'neon', 'forest', 'lanterns', 'hall']
+export const WORLD_ORDER: WorldId[] = ['lights', 'lake', 'mirror', 'neon', 'forest', 'lanterns', 'hall', 'winter']
 
 export const WORLD_TITLES: Record<WorldId, string> = {
   lights: 'INFINITE LIGHTS',
@@ -15,6 +15,7 @@ export const WORLD_TITLES: Record<WorldId, string> = {
   forest: 'ENCHANTED FOREST',
   lanterns: 'INFINITE LANTERNS',
   hall: 'THE CHANDELIER HALL',
+  winter: 'WINTER DREAMS',
 }
 
 export interface Settings {
@@ -63,6 +64,7 @@ export interface AppState {
   renderScale: number
   error: string | null
   writeOpen: boolean
+  winterOpen: boolean
 }
 
 type Listener = () => void
@@ -164,4 +166,5 @@ export const appStore = createStore<AppState>({
   renderScale: 1,
   error: null,
   writeOpen: false,
+  winterOpen: false,
 })

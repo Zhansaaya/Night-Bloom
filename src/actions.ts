@@ -15,7 +15,7 @@ export function enterWorld(id: WorldId, mode?: FlightMode) {
 
 export function backToMenu() {
   stopRelax()
-  appStore.set({ settingsOpen: false, uiHidden: false })
+  appStore.set({ settingsOpen: false, uiHidden: false, winterOpen: false })
   void engine?.exitToMenu()
 }
 
@@ -26,6 +26,11 @@ export function setMode(m: FlightMode) {
 export function openWrite() {
   engine?.controls.releasePointer()
   appStore.set({ writeOpen: true, settingsOpen: false })
+}
+
+export function toggleWinter() {
+  engine?.controls.releasePointer()
+  appStore.set((s) => ({ winterOpen: !s.winterOpen, settingsOpen: false }))
 }
 
 export function closeWrite() {
@@ -55,7 +60,7 @@ export function toggleUI() {
 
 export function toggleSettings() {
   engine?.controls.releasePointer()
-  appStore.set((s) => ({ settingsOpen: !s.settingsOpen }))
+  appStore.set((s) => ({ settingsOpen: !s.settingsOpen, winterOpen: false }))
 }
 
 export function toggleSound() {

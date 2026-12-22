@@ -1,4 +1,5 @@
 import type { WorldId } from '../state/store'
+import type { WeatherSound } from '../engine/worlds/World'
 
 /**
  * Procedural soundscapes built with the Web Audio API. No audio files are needed,
@@ -10,6 +11,7 @@ interface Scape {
   stop(): void
   drop?(pan: number, gain: number): void
   signal?(name: string): void
+  weather?(w: WeatherSound): void
 }
 
 function noiseBuffer(ctx: AudioContext, seconds = 3): AudioBuffer {
@@ -110,6 +112,7 @@ export class Ambience {
       : id === 'forest' ? this.forest(ctx)
       : id === 'lanterns' ? this.lanterns(ctx)
       : id === 'hall' ? this.hall(ctx)
+      : id === 'winter' ? this.winter(ctx)
       : this.mirror(ctx)
     s.out.gain.value = 0
     s.out.gain.setTargetAtTime(1, ctx.currentTime + 0.2, 1.2)
@@ -128,6 +131,11 @@ export class Ambience {
   /** World events (the passing presence, Morse code beeps). */
   signal(name: string) {
     this.current?.signal?.(name)
+  }
+
+  /** Continuous weather (wind, gusts, snow) for the winter soundscape. */
+  weather(w: WeatherSound) {
+    this.current?.weather?.(w)
   }
 
   suspend() {
@@ -769,6 +777,198 @@ export class Ambience {
             o.stop(t + 9.2)
           }
         }
+      },
+    }
+  }
+
+  // ---------- WINTER DREAMS: wind, gusts, falling snow, lanterns, distant winter sounds ----------
+  private winter(ctx: AudioContext): Scape {
+    const out = ctx.createGain()
+    const vol = ctx.createGain()
+    vol.gain.value = 0.8
+    vol.connect(out)
+    const rv = this.reverb(ctx, 0.6)
+    rv.output.connect(vol)
+    const nodes: AudioScheduledSourceNode[] = []
+    let alive = true
+    const p: WeatherSound = { wind: 0.2, gust: 0, hiss: 0.3, lantern: 0.6, calm: 0.7, volume: 0.8 }
+
+    // low wind body
+    const n1 = this.noiseSource(ctx)
+    nodes.push(n1)
+    const lowF = ctx.createBiquadFilter()
+    lowF.type = 'lowpass'
+    lowF.frequency.value = 260
+    lowF.Q.value = 0.7
+    const lowG = ctx.createGain()
+    lowG.gain.value = 0.1
+    n1.connect(lowF).connect(lowG).connect(vol)
+    // two whistling bands that wander with the gusts
+    const whistles = [0, 1].map((i) => {
+      const n = this.noiseSource(ctx)
+      nodes.push(n)
+      const bp = ctx.createBiquadFilter()
+      bp.type = 'bandpass'
+      bp.frequency.value = 600 + i * 380
+      bp.Q.value = 5 + i * 3
+      const g = ctx.createGain()
+      g.gain.value = 0.02
+      const pan = ctx.createStereoPanner()
+      nodes.push(this.lfo(ctx, 0.05 + i * 0.031, 0.7, pan.pan))
+      nodes.push(this.lfo(ctx, 0.11 + i * 0.07, 90 + i * 60, bp.frequency))
+      n.connect(bp).connect(g).connect(pan).connect(vol)
+      return { bp, g, base: 600 + i * 380 }
+    })
+    // the soft hiss of falling snow
+    const n3 = this.noiseSource(ctx)
+    nodes.push(n3)
+    const hp = ctx.createBiquadFilter()
+    hp.type = 'highpass'
+    hp.frequency.value = 3500
+    const lp3 = ctx.createBiquadFilter()
+    lp3.type = 'lowpass'
+    lp3.frequency.value = 9000
+    const hissG = ctx.createGain()
+    hissG.gain.value = 0.01
+    n3.connect(hp).connect(lp3).connect(hissG).connect(vol)
+    // a warm, quiet pad: the lanterns glowing in the cold
+    const padG = ctx.createGain()
+    padG.gain.value = 0.5
+    const padF = ctx.createBiquadFilter()
+    padF.type = 'lowpass'
+    padF.frequency.value = 900
+    padG.connect(padF).connect(rv.input)
+    ;[98, 146.83, 196, 293.66, 369.99].forEach((f, i) => {
+      for (const det of [-5, 5]) {
+        const o = ctx.createOscillator()
+        o.type = i < 2 ? 'sine' : 'triangle'
+        o.frequency.value = f
+        o.detune.value = det
+        const g = ctx.createGain()
+        g.gain.value = 0.018 / (1 + i * 0.5)
+        nodes.push(this.lfo(ctx, 0.02 + i * 0.011, g.gain.value * 0.7, g.gain))
+        o.connect(g).connect(padG)
+        o.start()
+        nodes.push(o)
+      }
+    })
+
+    const burst = (freq: number, type: BiquadFilterType, gain: number, dur: number, pan: number, wet = true) => {
+      const t = ctx.currentTime
+      const n = this.noiseSource(ctx)
+      const f = ctx.createBiquadFilter()
+      f.type = type
+      f.frequency.value = freq
+      const g = ctx.createGain()
+      g.gain.setValueAtTime(0, t)
+      g.gain.linearRampToValueAtTime(gain, t + Math.min(0.02, dur * 0.2))
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur)
+      const pn = ctx.createStereoPanner()
+      pn.pan.value = pan
+      n.connect(f).connect(g).connect(pn).connect(wet ? rv.input : vol)
+      n.stop(t + dur + 0.05)
+    }
+    // flame crackles and creaking lantern chains
+    const lanternTick = () => {
+      if (!alive) return
+      if (Math.random() < p.lantern) {
+        if (p.gust > 0.35 && Math.random() < 0.5) {
+          // a swinging chain creaks
+          const t = ctx.currentTime
+          const o = ctx.createOscillator()
+          o.type = 'sawtooth'
+          o.frequency.setValueAtTime(420 + Math.random() * 200, t)
+          o.frequency.linearRampToValueAtTime(300 + Math.random() * 150, t + 0.35)
+          const bp = ctx.createBiquadFilter()
+          bp.type = 'bandpass'
+          bp.frequency.value = 1200
+          bp.Q.value = 4
+          const g = ctx.createGain()
+          g.gain.setValueAtTime(0, t)
+          g.gain.linearRampToValueAtTime(0.006, t + 0.05)
+          g.gain.exponentialRampToValueAtTime(0.0001, t + 0.4)
+          o.connect(bp).connect(g).connect(rv.input)
+          o.start(t)
+          o.stop(t + 0.45)
+        } else burst(2800, 'highpass', 0.018, 0.04, Math.random() * 1.4 - 0.7, false)
+      }
+      setTimeout(lanternTick, 900 + Math.random() * 3200)
+    }
+    setTimeout(lanternTick, 1500)
+    // distant winter sounds: soft bells, an owl, snow sliding off a branch
+    const bell = () => {
+      const t = ctx.currentTime
+      const f0 = [523.25, 587.33, 659.25, 783.99][Math.floor(Math.random() * 4)]
+      const lp = ctx.createBiquadFilter()
+      lp.type = 'lowpass'
+      lp.frequency.value = 2400
+      const pn = ctx.createStereoPanner()
+      pn.pan.value = Math.random() * 1.4 - 0.7
+      lp.connect(pn).connect(rv.input)
+      for (const [mul, amp, dec] of [[1, 0.012, 4], [2.76, 0.005, 2.2], [5.4, 0.002, 1.2]]) {
+        const o = ctx.createOscillator()
+        o.frequency.value = f0 * mul
+        const g = ctx.createGain()
+        g.gain.setValueAtTime(0, t)
+        g.gain.linearRampToValueAtTime(amp, t + 0.005)
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dec)
+        o.connect(g).connect(lp)
+        o.start(t)
+        o.stop(t + dec + 0.1)
+      }
+    }
+    const owl = () => {
+      const t = ctx.currentTime
+      const pn = ctx.createStereoPanner()
+      pn.pan.value = Math.random() < 0.5 ? -0.6 : 0.6
+      pn.connect(rv.input)
+      const hoot = (at: number, len: number, f: number) => {
+        const o = ctx.createOscillator()
+        o.frequency.setValueAtTime(f, t + at)
+        o.frequency.linearRampToValueAtTime(f * 0.93, t + at + len)
+        const g = ctx.createGain()
+        g.gain.setValueAtTime(0, t + at)
+        g.gain.linearRampToValueAtTime(0.01, t + at + 0.06)
+        g.gain.linearRampToValueAtTime(0, t + at + len)
+        o.connect(g).connect(pn)
+        o.start(t + at)
+        o.stop(t + at + len + 0.05)
+      }
+      hoot(0, 0.35, 390)
+      hoot(0.55, 0.2, 400)
+      hoot(0.8, 0.7, 385)
+    }
+    const distant = () => {
+      if (!alive) return
+      const r = Math.random()
+      const quiet = 1 - Math.min(1, p.gust * 1.2)
+      if (r < 0.4 * quiet * (0.3 + p.lantern)) bell()
+      else if (r < 0.55 * quiet && p.calm > 0.4) owl()
+      else if (r < 0.85) burst(300, 'lowpass', 0.05 * quiet + 0.01, 0.6, Math.random() * 1.6 - 0.8)
+      setTimeout(distant, 7000 + Math.random() * 14000)
+    }
+    setTimeout(distant, 5000)
+
+    return {
+      out,
+      stop: () => {
+        alive = false
+        nodes.forEach((x) => { try { x.stop() } catch { /* already stopped */ } })
+        out.disconnect()
+      },
+      weather: (w) => {
+        Object.assign(p, w)
+        const t = ctx.currentTime
+        const wind = Math.max(0, w.wind)
+        lowG.gain.setTargetAtTime(0.05 + 0.32 * wind * (0.7 + 0.5 * w.gust), t, 0.5)
+        lowF.frequency.setTargetAtTime(200 + 350 * wind + 300 * w.gust, t, 0.5)
+        for (const wh of whistles) {
+          wh.g.gain.setTargetAtTime(0.004 + 0.05 * wind * wind * (0.5 + w.gust), t, 0.4)
+          wh.bp.frequency.setTargetAtTime(wh.base * (0.8 + 0.6 * wind + 0.5 * w.gust), t, 0.6)
+        }
+        hissG.gain.setTargetAtTime(0.006 + 0.05 * w.hiss * (0.5 + 0.5 * wind), t, 0.6)
+        padG.gain.setTargetAtTime(0.25 + 0.75 * w.lantern * (1 - 0.6 * Math.min(1, wind)), t, 1.5)
+        vol.gain.setTargetAtTime(w.volume * 1.25, t, 0.3)
       },
     }
   }
