@@ -15,7 +15,7 @@ export function enterWorld(id: WorldId, mode?: FlightMode) {
 
 export function backToMenu() {
   stopRelax()
-  appStore.set({ settingsOpen: false, uiHidden: false, winterOpen: false, voidOpen: false })
+  appStore.set({ settingsOpen: false, uiHidden: false, winterOpen: false, voidOpen: false, arcaneOpen: false, echoesOpen: false, oceanOpen: false })
   void engine?.exitToMenu()
 }
 
@@ -31,6 +31,21 @@ export function openWrite() {
 export function toggleWinter() {
   engine?.controls.releasePointer()
   appStore.set((s) => ({ winterOpen: !s.winterOpen, settingsOpen: false }))
+}
+
+export function toggleOcean() {
+  engine?.controls.releasePointer()
+  appStore.set((s) => ({ oceanOpen: !s.oceanOpen, settingsOpen: false }))
+}
+
+export function toggleEchoes() {
+  engine?.controls.releasePointer()
+  appStore.set((s) => ({ echoesOpen: !s.echoesOpen, settingsOpen: false }))
+}
+
+export function toggleArcane() {
+  engine?.controls.releasePointer()
+  appStore.set((s) => ({ arcaneOpen: !s.arcaneOpen, settingsOpen: false }))
 }
 
 export function toggleVoid() {
@@ -65,7 +80,7 @@ export function toggleUI() {
 
 export function toggleSettings() {
   engine?.controls.releasePointer()
-  appStore.set((s) => ({ settingsOpen: !s.settingsOpen, winterOpen: false, voidOpen: false }))
+  appStore.set((s) => ({ settingsOpen: !s.settingsOpen, winterOpen: false, voidOpen: false, arcaneOpen: false, echoesOpen: false, oceanOpen: false }))
 }
 
 export function toggleSound() {
@@ -85,8 +100,9 @@ export async function toggleFullscreen() {
 export function startRelax(world?: WorldId) {
   const s = appStore.get()
   appStore.set({ relax: true, uiHidden: true, settingsOpen: false })
-  const target = world ?? (s.world === 'void' ? 'lights' : s.world) ?? 'lights'
-  if (s.screen === 'menu' || world || s.world === 'void') enterWorld(target, 'auto')
+  const restless = s.world === 'void' || s.world === 'arcane'
+  const target = world ?? (restless ? 'lights' : s.world) ?? 'lights'
+  if (s.screen === 'menu' || world || restless) enterWorld(target, 'auto')
   else setMode('auto')
   scheduleRelax()
 }
@@ -98,7 +114,7 @@ function scheduleRelax() {
     relaxTimer = window.setTimeout(() => {
       if (!appStore.get().relax) return
       const cur = appStore.get().world
-      const calm: WorldId[] = WORLD_ORDER.filter((w) => w !== 'void')
+      const calm: WorldId[] = WORLD_ORDER.filter((w) => w !== 'void' && w !== 'arcane')
       const i = cur ? calm.indexOf(cur) : -1
       enterWorld(calm[(i + 1) % calm.length], 'auto')
       scheduleRelax()

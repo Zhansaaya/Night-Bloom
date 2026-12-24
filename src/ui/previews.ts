@@ -519,4 +519,149 @@ const drawVoid: Draw = (ctx, w, h, t, hover) => {
   }
 }
 
-export const PREVIEWS: Record<WorldId, Draw> = { void: drawVoid, lights: drawLights, lake: drawLake, mirror: drawMirror, neon: drawNeon, forest: drawForest, lanterns: drawLanterns, hall: drawHall, winter: drawWinter }
+// --- ARCANE ABYSS: a rune circle, a ribbon of light and a spell flying into the dark ---
+const drawArcane: Draw = (ctx, w, h, t, hover) => {
+  ctx.fillStyle = '#000'
+  ctx.fillRect(0, 0, w, h)
+  const cx = w / 2, cy = h * 0.74
+  ctx.save()
+  ctx.translate(cx, cy)
+  ctx.scale(1, 0.32)
+  ctx.rotate(t * 0.12)
+  ctx.strokeStyle = 'rgba(155,92,255,0.55)'
+  ctx.lineWidth = 1.5
+  for (const r of [h * 0.42, h * 0.33, h * 0.1]) {
+    ctx.beginPath()
+    ctx.arc(0, 0, r, 0, Math.PI * 2)
+    ctx.stroke()
+  }
+  for (let i = 0; i < 24; i++) {
+    const a = (i / 24) * Math.PI * 2
+    if ((i * 7) % 3 === 0) continue
+    ctx.beginPath()
+    ctx.moveTo(Math.cos(a) * h * 0.33, Math.sin(a) * h * 0.33)
+    ctx.lineTo(Math.cos(a) * h * 0.42, Math.sin(a) * h * 0.42)
+    ctx.stroke()
+  }
+  ctx.beginPath()
+  for (let i = 0; i <= 5; i++) {
+    const a = (i / 5) * Math.PI * 4
+    ctx.lineTo(Math.cos(a) * h * 0.33, Math.sin(a) * h * 0.33)
+  }
+  ctx.stroke()
+  ctx.restore()
+  ctx.globalCompositeOperation = 'lighter'
+  // the wand ribbon
+  ctx.lineCap = 'round'
+  for (let k = 0; k < 2; k++) {
+    ctx.strokeStyle = k ? 'rgba(255,255,255,0.8)' : 'rgba(170,110,255,0.5)'
+    ctx.lineWidth = k ? 1.5 : 6
+    ctx.beginPath()
+    for (let i = 0; i <= 30; i++) {
+      const u = i / 30
+      const x = w * (0.2 + 0.5 * u) + Math.sin(t * 2 + u * 5) * 8
+      const y = h * (0.55 - 0.2 * Math.sin(u * 3 + t * 1.3))
+      if (i) ctx.lineTo(x, y)
+      else ctx.moveTo(x, y)
+    }
+    ctx.stroke()
+  }
+  // a spell flying away
+  const u = (t * 0.45) % 1
+  const sx = w * (0.62 + 0.15 * u), sy = h * (0.5 - 0.3 * u)
+  const sz = (12 + hover * 6) * (1 - u * 0.7)
+  ctx.drawImage(glow('rgba(190,130,255,1)'), sx - sz * 2, sy - sz * 2, sz * 4, sz * 4)
+  ctx.drawImage(glow('rgba(255,255,255,1)'), sx - sz * 0.6, sy - sz * 0.6, sz * 1.2, sz * 1.2)
+  ctx.globalCompositeOperation = 'source-over'
+}
+
+// --- ECHOES: ghost lights with long contrails ---
+const echoGhosts = (() => {
+  const r = rand(1111)
+  const cols = ['106,168,255', '255,179,71', '255,126,182', '159,232,240', '198,255,90', '232,246,255']
+  return Array.from({ length: 9 }, (_, i) => ({ c: cols[i % cols.length], y: 0.2 + r() * 0.6, s: 0.3 + r() * 1.2, ph: r() * 6.28, sz: 0.5 + r() * 1.5, amp: 0.02 + r() * 0.08 }))
+})()
+const drawEchoes: Draw = (ctx, w, h, t, hover) => {
+  ctx.fillStyle = '#000'
+  ctx.fillRect(0, 0, w, h)
+  ctx.globalCompositeOperation = 'lighter'
+  ctx.lineCap = 'round'
+  for (const g of echoGhosts) {
+    const head = ((t * g.s * 0.12 + g.ph) % 1.4) - 0.2
+    const pos = (u: number) => [w * (head - u * 0.35 * g.s), h * (g.y + Math.sin((head - u * 0.35 * g.s) * 9 + g.ph) * g.amp)]
+    for (let i = 0; i < 24; i++) {
+      const [x0, y0] = pos(i / 24)
+      const [x1, y1] = pos((i + 1) / 24)
+      ctx.strokeStyle = `rgba(${g.c},${0.45 * (1 - i / 24)})`
+      ctx.lineWidth = 0.8 + (i / 24) * 3
+      ctx.beginPath()
+      ctx.moveTo(x0, y0)
+      ctx.lineTo(x1, y1)
+      ctx.stroke()
+    }
+    const [hx, hy] = pos(0)
+    const sz = (3 + hover * 2) * g.sz
+    ctx.drawImage(glow(`rgba(${g.c},1)`), hx - sz * 2, hy - sz * 2, sz * 4, sz * 4)
+  }
+  ctx.globalCompositeOperation = 'source-over'
+}
+
+// --- DEEP OCEAN: a calm night sea under an endless starry sky ---
+const oceanStars = (() => {
+  const r = rand(1212)
+  return Array.from({ length: 70 }, () => ({ x: r(), y: r() * 0.55, s: 0.3 + r() * 1.1, p: r() * 6.28 }))
+})()
+const drawOcean: Draw = (ctx, w, h, t, hover) => {
+  const hz = h * 0.58
+  const sky = ctx.createLinearGradient(0, 0, 0, hz)
+  sky.addColorStop(0, '#01030a')
+  sky.addColorStop(0.7, '#061528')
+  sky.addColorStop(1, '#123a56')
+  ctx.fillStyle = sky
+  ctx.fillRect(0, 0, w, hz)
+  const sea = ctx.createLinearGradient(0, hz, 0, h)
+  sea.addColorStop(0, '#0d2c44')
+  sea.addColorStop(0.25, '#06121f')
+  sea.addColorStop(1, '#010309')
+  ctx.fillStyle = sea
+  ctx.fillRect(0, hz, w, h - hz)
+  ctx.globalCompositeOperation = 'lighter'
+  for (const s of oceanStars) {
+    const a = 0.4 + 0.4 * Math.sin(t * 1.3 + s.p)
+    ctx.fillStyle = `rgba(220,232,255,${a})`
+    ctx.fillRect(s.x * w, s.y * h, s.s, s.s)
+  }
+  // a faint nebula and the horizon glow
+  const neb = ctx.createRadialGradient(w * 0.3, h * 0.2, 0, w * 0.3, h * 0.2, w * 0.4)
+  neb.addColorStop(0, 'rgba(40,90,140,0.25)')
+  neb.addColorStop(1, 'rgba(0,0,0,0)')
+  ctx.fillStyle = neb
+  ctx.fillRect(0, 0, w, hz)
+  // swell lines catching the light
+  ctx.lineWidth = 1
+  for (let i = 0; i < 9; i++) {
+    const y0 = hz + Math.pow(i / 9, 1.6) * (h - hz)
+    ctx.strokeStyle = `rgba(120,190,230,${0.12 - i * 0.01})`
+    ctx.beginPath()
+    for (let x = 0; x <= w; x += 6) {
+      const y = y0 + Math.sin(x * 0.03 * (1 + i * 0.2) + t * 0.8 + i) * (1 + i * 0.5)
+      if (x) ctx.lineTo(x, y)
+      else ctx.moveTo(x, y)
+    }
+    ctx.stroke()
+  }
+  // bioluminescent plankton and a high beacon
+  for (let i = 0; i < 24; i++) {
+    const x = ((i * 0.618 + t * 0.01) % 1) * w
+    const y = hz + ((i * 0.37) % 1) * (h - hz) * 0.9 + 6
+    const a = 0.3 + 0.3 * Math.sin(t * 2 + i)
+    ctx.fillStyle = `rgba(56,224,208,${a})`
+    ctx.fillRect(x, y, 1.6, 1.6)
+  }
+  const bx = w * 0.72, by = h * 0.24 + Math.sin(t * 0.4) * 3
+  const sz = 9 + hover * 4
+  ctx.drawImage(glow('rgba(120,240,230,1)'), bx - sz * 2, by - sz * 2, sz * 4, sz * 4)
+  ctx.globalCompositeOperation = 'source-over'
+}
+
+export const PREVIEWS: Record<WorldId, Draw> = { ocean: drawOcean, echoes: drawEchoes, arcane: drawArcane, void: drawVoid, lights: drawLights, lake: drawLake, mirror: drawMirror, neon: drawNeon, forest: drawForest, lanterns: drawLanterns, hall: drawHall, winter: drawWinter }

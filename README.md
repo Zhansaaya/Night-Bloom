@@ -2,7 +2,7 @@
 
 # Night Bloom — Infinite Dreams
 
-**An immersive, endless 3D night space for relaxation: eight glowing worlds you can fly through — and one completely dark one you can only hear, in the browser or as a Windows app.**
+**An immersive, endless 3D night space for relaxation: twelve worlds: eight glowing ones to fly through, one completely dark one you can only hear, one where you cast spells, one full of whispering ghost lights, and an endless calm ocean under the stars, in the browser or as a Windows app.**
 
 [![Live demo](https://img.shields.io/badge/▶_Live_demo-zhansaaya.github.io%2FNight--Bloom-ff9a3c?style=for-the-badge)](https://zhansaaya.github.io/Night-Bloom/)
 [![Download for Windows](https://img.shields.io/badge/⬇_Windows-Download-4c8dff?style=for-the-badge)](https://github.com/Zhansaaya/Night-Bloom/releases/latest)
@@ -57,6 +57,39 @@ An endless living darkness. **The screen stays 100% black the whole time** — n
 
 A director keeps **long silences** between encounters, with cooldowns and random choices; creatures react to where you look, how you move, sudden turns and distance. Settings: creature activity, encounter frequency, creature speed, creature volume, the drone of the darkness, random events and your own footsteps. Relax mode never enters this world.
 
+### 10 · ARCANE ABYSS — weave spells with your mouse
+
+![Arcane Abyss](docs/screenshots/arcane.jpg)
+
+The camera glides over an endless obsidian abyss covered with procedural rune circles and flowing ley lines. **The mouse is a wand:** a ribbon of light and a swarm of orbiting sparks follow the cursor, brighter the faster you move. **A sharp swing or a click casts a spell** — a white-hot core with a ribbon trail and a spiral of sparks that flies far ahead and blooms into a ring of sparks at 150–300 units.
+
+- A rare director sends **hostile spells** (crimson, or cold white against red magic) towards you with a rising whistle placed in 3D around you.
+- **Parry** them with a spell of your own (a counter-swing aims at the nearest one): a flash, a 60 ms hitstop and a burst of sparks.
+- Or **hold R / the right mouse button** to raise a translucent ward of hexagons and runes; every hit sends a ring wave over it.
+- The mouse is busy casting, so **the view turns when the cursor rests near an edge of the screen**; WASD, Space, C and Shift fly as in every world.
+- Settings: colour of magic (5 presets or any colour), gesture sensitivity, incoming spell frequency (0 = only flight and magic), volume of the world. Relax mode skips this world.
+
+### 11 · ECHOES — whispering lights
+
+| ![Echoes](docs/screenshots/echoes.jpg) | ![Echoes with the ghostly layer](docs/screenshots/echoes-mist.jpg) |
+|---|---|
+
+Ghost lights of every size — from tiny sparks to large glowing spheres — fly through an endless black space, each leaving **a contrail like a plane** that thins, diffuses and dissolves. Five characters: **sprinters** (sharp arcs and loops, long taut trails), **drifters** (barely moving, keeping their distance), **crying lights** (cold colours, slow sinking sway, trembling trails), **laughing lights** (warm colours, bouncing, teasing orbits around you) and **curious lights** that turn to fly right past the camera.
+
+The nearest five lights **speak** in 3D (HRTF): a child, a woman or a man — crying (falling sobs with vibrato and gasps), laughing (short rising pulses with an echo), whispering as they fly past, or humming — with a **Doppler shift** as they pass. Settings: background (full darkness with rare far flickers, or a ghostly misty plain below), number of lights, size spread, slow ↔ fast, crying ↔ laughing, voice volume, fly-by frequency. Key: `−`.
+
+### 12 · DEEP OCEAN — infinite tide
+
+| ![Deep Ocean — deep abyss](docs/screenshots/ocean.jpg) | ![Deep Ocean — northern lights](docs/screenshots/ocean-aurora.jpg) | ![Deep Ocean — warm sunset horizon](docs/screenshots/ocean-sunset.jpg) |
+|---|---|---|
+
+Endless calm: a slow glide over a deep night ocean under an endless starry space. Long swells reflect the very same sky the dome shows (with glints of stars), threads of bioluminescent plankton glow just under the surface with slow rings of light rolling through them, and the water dissolves into the horizon glow with no visible edge. Above: soft nebulae and a faint galactic band, layers of twinkling stars, distant constellations, drifting star dust, large beacon spheres and thin beams of light falling through the horizon. No enemies, no sudden moves.
+
+Palettes (switch instantly): *Deep abyss*, *Moonlit calm*, *Northern lights*, *Warm sunset horizon*. Sliders: height above the water, swell, stars and plankton, glow (bloom), ocean volume, space volume. The sound follows your height: slow surf and the deep breathing of the waves below, a cosmic drone with rare crystal overtones that grow purer the higher you fly, light drops and ripples when you skim the water. Key: `=`.
+
+
+
+
 <div align="center">
 
 ![Main menu](docs/screenshots/menu.jpg)
@@ -65,7 +98,7 @@ A director keeps **long silences** between encounters, with cooldowns and random
 
 ## Features
 
-- **Nine endless worlds**: eight glowing ones without visible borders, and *The Void*, a pitch-black world told entirely through 3D sound.
+- **Twelve endless worlds**: eight glowing ones without visible borders, *The Void*, a pitch-black world told entirely through 3D sound, *Arcane Abyss*, an interactive spell world driven by mouse gestures, *Echoes*, ghost lights with voices and contrails, and *Deep Ocean*, a meditative night sea under an endless sky.
 - **Four winter weathers** in Winter Dreams (snowy night, blizzard, lantern forest, silent winter) that blend into each other live, with their own settings panel: snow density, snowfall speed, wind strength and direction, fog, lantern quantity and brightness, moon brightness and winter sound volume (saved between sessions).
 - **Light writing** in the Chandelier Hall: words written in glowing dust and blinked by the lights in Morse code.
 - **Free flight**: WASD + mouse look, rising and descending, speed boost.
@@ -100,6 +133,9 @@ A director keeps **long silences** between encounters, with cooldowns and random
 - **Procedural winter on the GPU.** Winter Dreams places trees, lantern posts, street lamps and floating lanterns on endless grids of cells chosen by an integer hash. Every shader can find the objects and lights near any point without lists: the snow cover gets warm light pools and **long analytic moon shadows of the trees** (a 2D DDA walk through the cells, no shadow maps), each snowflake is lit by the nearby lanterns, and the camera uses the same hash on the CPU to avoid trunks.
 - **GPU snowfall.** Up to ~75,000 instanced flakes in three layers move by integrated wind and fall offsets plus turbulence; fast flakes become motion-blurred streaks drawn in screen space. JavaScript only updates a few uniforms per frame.
 - **3D sound instead of graphics.** In The Void every creature owns an HRTF `PannerNode` with distance-based air absorption and reverb; the listener follows the camera, and all footsteps, breathing, whispers, scraping, wings and calls are synthesized on the fly. The renderer simply clears the screen and draws nothing.
+- **Gesture magic.** A gesture tracker measures cursor speed and direction in a ~230 ms window (independent of the frame rate); all trails are GPU ribbons in one buffer and one draw call, sparks are a GPU ring buffer where JS only writes the newly born particles, the ward is a GLSL hexagon/rune dome with hit ripples.
+- **Contrails in a texture.** In Echoes all trails are ring buffers stored in one float texture; JS writes only the newest point of each light, the vertex shader reads its neighbours with `texelFetch`, ages, widens and shivers the trail. The five nearest lights get synthesized voices (formant filters for child, woman and man) with HRTF panning and Doppler detune.
+- **One sky for the dome and the water.** In Deep Ocean the sky function (gradient, nebulae, galactic band) is shared by the dome and the water shader, so reflections always match; the swell is a sum of deep-water waves computed both in GLSL and in JS (the camera rides above it), plankton is a parallax layer under the surface.
 - **No React re-renders in the loop.** The engine lives outside React; the UI subscribes to small store slices.
 
 ## Controls
@@ -113,8 +149,9 @@ A director keeps **long silences** between encounters, with cooldowns and random
 | Shift | Faster |
 | P | Autopilot ⇄ free flight |
 | O | Stop and observe |
-| 1 – 9 | Switch worlds |
-| Enter | Light writing (Chandelier Hall) / winter weather panel (Winter Dreams) / settings (The Void) |
+| 1 – 9, 0, −, = | Switch worlds (0 = world 10, − = world 11, = = world 12) |
+| Enter | Light writing (Chandelier Hall) / winter weather panel (Winter Dreams) / settings (The Void, Arcane Abyss, Echoes, Deep Ocean) |
+| Mouse swing / click · R or right button · cursor at an edge | Cast a spell · hold the ward · turn (Arcane Abyss) |
 | N | Next winter weather (Winter Dreams) |
 | H | Hide / show the interface |
 | F / F11 | Fullscreen |
@@ -147,7 +184,7 @@ src/
     Engine.ts            renderer, post-processing, FPS limit, adaptive quality, transitions
     Controls.ts          flight controls: free flight, autopilot, observe
     SoftBloomPass.ts     custom bloom
-    worlds/              LightsWorld, LakeWorld, MirrorWorld, NeonWorld, ForestWorld, LanternWorld, HallWorld, WinterWorld, VoidWorld
+    worlds/              LightsWorld, LakeWorld, MirrorWorld, NeonWorld, ForestWorld, LanternWorld, HallWorld, WinterWorld, VoidWorld, ArcaneWorld, EchoesWorld, OceanWorld
       Sky.ts, Water.ts, Fireflies.ts, Lotus.ts
       forest/            Tree growth, species, LOD tree visuals, infinite forest streaming
       lanterns/          procedural hanging and sky lantern models
@@ -155,6 +192,12 @@ src/
       winter/            weather modes, terrain + cell hash (GPU and CPU), snow, ground, firs, lanterns
   audio/Ambience.ts      procedural soundscapes
   audio/VoidScape.ts     spatial (HRTF) creature voices and the drone of The Void
+  audio/ArcaneScape.ts   gesture hum, casting, incoming whistles, parry chimes
+  engine/arcane/         gesture tracker, GPU ribbons and sparks, ward shield, rune floor
+  audio/EchoesScape.ts   voices of the ghost lights (child, woman, man; crying, laughing, whispers)
+  engine/echoes/         contrails in a float texture, ghost orbs, far twinkles, misty layer
+  audio/OceanScape.ts    surf, breathing waves, cosmic drone, crystal overtones, drops
+  engine/ocean/          deep water shader, cosmos dome (stars, nebulae, dust, beacons, beams)
   ui/                    menu with live previews, HUD, settings and winter weather panels
   state/                 app state, persisted settings, translations
 electron/                desktop app (main process + preload)

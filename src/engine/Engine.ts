@@ -17,6 +17,9 @@ import { LanternWorld } from './worlds/LanternWorld'
 import { HallWorld } from './worlds/HallWorld'
 import { WinterWorld } from './worlds/WinterWorld'
 import { VoidWorld } from './worlds/VoidWorld'
+import { ArcaneWorld } from './worlds/ArcaneWorld'
+import { EchoesWorld } from './worlds/EchoesWorld'
+import { OceanWorld } from './worlds/OceanWorld'
 import { Ambience } from '../audio/Ambience'
 import { appStore, settingsStore, type FlightMode, type Settings, type WorldId } from '../state/store'
 
@@ -56,6 +59,7 @@ export class Engine {
   private composer: EffectComposer
   private renderPass: RenderPass
   private bloom: SoftBloomPass
+  private bloomVersion = 0
   private final: ShaderPass
   private world: World | null = null
   private tweens = new Tweens()
@@ -123,6 +127,13 @@ export class Engine {
     canvas.addEventListener('webglcontextlost', this.onContextLost)
     this.resize()
     // diagnostics for testing: GPU resources currently alive
+    ;(window as unknown as { __dreamsCam?: () => unknown }).__dreamsCam = () => ({
+      x: +this.camera.position.x.toFixed(2),
+      y: +this.camera.position.y.toFixed(2),
+      z: +this.camera.position.z.toFixed(2),
+      yaw: +this.controls.yaw.toFixed(3),
+      mode: this.controls.mode,
+    })
     ;(window as unknown as { __dreamsInfo?: () => unknown }).__dreamsInfo = () => ({
       ...this.renderer.info.memory,
       programs: this.renderer.info.programs?.length ?? 0,
@@ -226,6 +237,10 @@ export class Engine {
       onSignal: (name) => this.audio.signal(name),
       onWeather: (w) => this.audio.weather(w),
       voidSound: () => this.audio.voidApi(),
+      arcaneSound: () => this.audio.arcaneApi(),
+      echoesSound: () => this.audio.echoesApi(),
+      oceanSound: () => this.audio.oceanApi(),
+      look: (y, p) => this.controls.nudge(y, p),
     }
     if (id === 'lights') return new LightsWorld(ctx)
     if (id === 'lake') return new LakeWorld(ctx)
@@ -235,6 +250,9 @@ export class Engine {
     if (id === 'hall') return new HallWorld(ctx)
     if (id === 'winter') return new WinterWorld(ctx)
     if (id === 'void') return new VoidWorld(ctx)
+    if (id === 'arcane') return new ArcaneWorld(ctx)
+    if (id === 'echoes') return new EchoesWorld(ctx)
+    if (id === 'ocean') return new OceanWorld(ctx)
     return new MirrorWorld(ctx)
   }
 
@@ -256,6 +274,7 @@ export class Engine {
         this.world = null
         this.controls.ground = null
         this.controls.avoid = null
+        this.controls.cursorMode = false
       }
       this.final.uniforms.uFade.value = 0
       const w = this.createWorld(id)
@@ -268,6 +287,8 @@ export class Engine {
       this.controls.moveSpeed = w.moveSpeed
       this.controls.ground = w.groundAt ? (x, z) => w.groundAt!(x, z) : null
       this.controls.avoid = w.avoid ? (p) => w.avoid!(p) : null
+      this.controls.cursorMode = w.freeCursor
+      if (w.freeCursor) this.controls.releasePointer()
       this.controls.mode = mode
       this.controls.setPose(w.start.pos, w.start.yaw, w.start.pitch)
       this.controls.startIntro(w.start.pos.clone().add(w.start.introOffset), w.start.pos, 4.2)
@@ -308,6 +329,7 @@ export class Engine {
       this.world = null
       this.controls.ground = null
       this.controls.avoid = null
+      this.controls.cursorMode = false
       this.renderPass.scene = new THREE.Scene()
       this.renderer.setRenderTarget(null)
       this.renderer.clear()
@@ -361,6 +383,10 @@ export class Engine {
     if (this.world) {
       this.controls.update(dt, this.time)
       this.world.update(dt, this.time, this.camera)
+      if (this.world.bloomVersion !== this.bloomVersion) {
+        this.bloomVersion = this.world.bloomVersion
+        this.applyBloom()
+      }
       this.world.beforeRender(this.renderer, this.camera)
     }
     if (this.world?.blackout) {

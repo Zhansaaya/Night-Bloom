@@ -25,6 +25,14 @@ export interface WorldContext {
   onWeather?: (w: WeatherSound) => void
   /** spatial sound of THE VOID (null while the sound is off) */
   voidSound?: () => import('../../audio/VoidScape').VoidSound | null
+  /** sound of ARCANE ABYSS (null while the sound is off) */
+  arcaneSound?: () => import('../../audio/ArcaneScape').ArcaneSound | null
+  /** voices of ECHOES (null while the sound is off) */
+  echoesSound?: () => import('../../audio/EchoesScape').EchoesSound | null
+  /** sound of DEEP OCEAN (null while the sound is off) */
+  oceanSound?: () => import('../../audio/OceanScape').OceanSound | null
+  /** turns the camera (radians), for worlds where the mouse is busy */
+  look?: (dYaw: number, dPitch: number) => void
 }
 
 export interface WeatherSound {
@@ -54,6 +62,10 @@ export abstract class World {
   abstract moveSpeed: number
   /** a world that is never drawn: the engine only clears the screen to black */
   blackout = false
+  /** the mouse is used by the world itself (no pointer lock, no mouse look) */
+  readonly freeCursor: boolean = false
+  /** a world that changes its bloom live increments this; the engine then re-applies it */
+  bloomVersion = 0
   /** Extra things like a skybox or water that should not slow down the fade */
   exposure = 1
 

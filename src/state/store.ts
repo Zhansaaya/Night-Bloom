@@ -1,11 +1,11 @@
 import { useSyncExternalStore } from 'react'
 
-export type WorldId = 'lights' | 'lake' | 'mirror' | 'neon' | 'forest' | 'lanterns' | 'hall' | 'winter' | 'void'
+export type WorldId = 'lights' | 'lake' | 'mirror' | 'neon' | 'forest' | 'lanterns' | 'hall' | 'winter' | 'void' | 'arcane' | 'echoes' | 'ocean'
 export type Quality = 'auto' | 'low' | 'medium' | 'high'
 export type FlightMode = 'free' | 'auto' | 'observe'
 export type Lang = 'ru' | 'en'
 
-export const WORLD_ORDER: WorldId[] = ['lights', 'lake', 'mirror', 'neon', 'forest', 'lanterns', 'hall', 'winter', 'void']
+export const WORLD_ORDER: WorldId[] = ['lights', 'lake', 'mirror', 'neon', 'forest', 'lanterns', 'hall', 'winter', 'void', 'arcane', 'echoes', 'ocean']
 
 export const WORLD_TITLES: Record<WorldId, string> = {
   lights: 'INFINITE LIGHTS',
@@ -17,6 +17,9 @@ export const WORLD_TITLES: Record<WorldId, string> = {
   hall: 'THE CHANDELIER HALL',
   winter: 'WINTER DREAMS',
   void: 'THE VOID',
+  arcane: 'ARCANE ABYSS',
+  echoes: 'ECHOES',
+  ocean: 'DEEP OCEAN',
 }
 
 export interface Settings {
@@ -67,6 +70,9 @@ export interface AppState {
   writeOpen: boolean
   winterOpen: boolean
   voidOpen: boolean
+  arcaneOpen: boolean
+  echoesOpen: boolean
+  oceanOpen: boolean
 }
 
 type Listener = () => void
@@ -170,4 +176,7 @@ export const appStore = createStore<AppState>({
   writeOpen: false,
   winterOpen: false,
   voidOpen: false,
+  arcaneOpen: false,
+  echoesOpen: false,
+  oceanOpen: false,
 })

@@ -50,6 +50,8 @@ export class FlyControls {
   /** optional collision push-out */
   avoid: ((p: THREE.Vector3) => void) | null = null
   autopilot: AutopilotParams = { speed: 4, climb: 0, wander: 0.4, pitch: 0 }
+  /** the world uses the mouse itself: no pointer lock, no mouse look (the world turns the view with nudge) */
+  cursorMode = false
   onModeChange?: (m: FlightMode) => void
   onPointerLock?: (locked: boolean) => void
 
@@ -154,7 +156,7 @@ export class FlyControls {
   }
 
   private onMouseDown = (e: MouseEvent) => {
-    if (!this.enabled) return
+    if (!this.enabled || this.cursorMode) return
     if (e.button !== 0) return
     if (!this.locked) {
       try {
@@ -193,8 +195,21 @@ export class FlyControls {
     this.lastLook = this.elapsed
   }
 
-  private onMouseMove = (e: MouseEvent) => {
+  /** turns the view by an angle (radians), e.g. when the cursor rests near the edge of the screen */
+  nudge(dYaw: number, dPitch: number) {
     if (!this.enabled) return
+    if (this.mode === 'auto') {
+      this.offYaw += dYaw
+      this.offPitch = THREE.MathUtils.clamp(this.offPitch + dPitch, -1.3, 1.3)
+    } else {
+      this.tYaw += dYaw
+      this.tPitch = THREE.MathUtils.clamp(this.tPitch + dPitch, -1.45, 1.45)
+    }
+    this.lastLook = this.elapsed
+  }
+
+  private onMouseMove = (e: MouseEvent) => {
+    if (!this.enabled || this.cursorMode) return
     if (this.locked || this.dragging) this.look(e.movementX, e.movementY)
   }
 

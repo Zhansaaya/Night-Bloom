@@ -14,6 +14,9 @@ const DESC: Record<WorldId, TKey> = {
   hall: 'hallDesc',
   winter: 'winterDesc',
   void: 'voidDesc',
+  arcane: 'arcaneDesc',
+  echoes: 'echoesDesc',
+  ocean: 'oceanDesc',
 }
 
 export default function Menu() {
@@ -27,7 +30,7 @@ export default function Menu() {
   // one animation loop for all three previews (paused automatically when the tab is hidden)
   useEffect(() => {
     let raf = 0
-    const hv: Record<string, number> = { lights: 0, lake: 0, mirror: 0, neon: 0, forest: 0, lanterns: 0, hall: 0, winter: 0, void: 0 }
+    const hv: Record<string, number> = { lights: 0, lake: 0, mirror: 0, neon: 0, forest: 0, lanterns: 0, hall: 0, winter: 0, void: 0, arcane: 0, echoes: 0, ocean: 0 }
     const start = performance.now()
     let last = start
     const loop = (now: number) => {
@@ -87,7 +90,7 @@ export default function Menu() {
             <div className="preview">
               <canvas ref={(el) => (canvases.current[id] = el)} />
             </div>
-            <span className="num">0{i + 1}</span>
+            <span className="num">{String(i + 1).padStart(2, '0')}</span>
             <span className="name">{TITLES[id]}</span>
             <span className="desc">{t(DESC[id])}</span>
           </button>

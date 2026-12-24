@@ -46,9 +46,9 @@ export class VoidWorld extends World {
     pitch: 0,
     introOffset: new THREE.Vector3(0, 0, 3),
   }
-  bounds = { minY: 1.7, maxY: 1.7 }
+  bounds = { minY: 1.7, maxY: 80 }
   autopilot = { speed: 1.25, climb: 0, wander: 0.9, pitch: 0 }
-  moveSpeed = 2.6
+  moveSpeed = 3.2
   /** nothing is ever rendered: the engine just clears the screen to black */
   blackout = true
 
@@ -72,6 +72,7 @@ export class VoidWorld extends World {
   private startleCool = 0
   private tensionT = 0
   private first = true
+  private tmpLift = new THREE.Vector3()
 
   constructor(ctx: WorldContext) {
     super(ctx)
@@ -558,7 +559,7 @@ export class VoidWorld extends World {
       this.startleCool = 2
     }
     this.playerStepped = false
-    if (this.speed > 0.35) {
+    if (this.speed > 0.35 && this.P.y < 2.4) {
       this.stepDist += inst * dt
       const stride = this.speed > 4 ? 1.3 : 0.78
       if (this.stepDist >= stride) {
@@ -585,9 +586,11 @@ export class VoidWorld extends World {
       this.background(Math.random() < 0.45 ? 'call' : 'scrape')
     }
 
+    // the creatures live around the listener's height (the player may fly up into the dark)
+    const lift = this.P.y - 1.7
     for (const c of this.creatures) {
       this.tick(c, dt)
-      if (!c.done) c.voice.setPos(c.pos)
+      if (!c.done) c.voice.setPos(this.tmpLift.copy(c.pos).setY(c.pos.y + lift))
     }
     for (const c of this.creatures) {
       if (c.done) {

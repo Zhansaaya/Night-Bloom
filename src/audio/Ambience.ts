@@ -1,6 +1,9 @@
 import type { WorldId } from '../state/store'
 import type { WeatherSound } from '../engine/worlds/World'
 import { createVoidScape, type VoidSound } from './VoidScape'
+import { createArcaneScape, type ArcaneSound } from './ArcaneScape'
+import { createEchoesScape, type EchoesSound } from './EchoesScape'
+import { createOceanScape, type OceanSound } from './OceanScape'
 
 /**
  * Procedural soundscapes built with the Web Audio API. No audio files are needed,
@@ -14,6 +17,9 @@ interface Scape {
   signal?(name: string): void
   weather?(w: WeatherSound): void
   api?: VoidSound
+  arcane?: ArcaneSound
+  echoes?: EchoesSound
+  ocean?: OceanSound
 }
 
 function noiseBuffer(ctx: AudioContext, seconds = 3): AudioBuffer {
@@ -116,6 +122,9 @@ export class Ambience {
       : id === 'hall' ? this.hall(ctx)
       : id === 'winter' ? this.winter(ctx)
       : id === 'void' ? createVoidScape(ctx)
+      : id === 'arcane' ? (() => { const a = createArcaneScape(ctx); return { out: a.out, stop: a.stop, arcane: a.api } })()
+      : id === 'echoes' ? (() => { const a = createEchoesScape(ctx); return { out: a.out, stop: a.stop, echoes: a.api } })()
+      : id === 'ocean' ? (() => { const a = createOceanScape(ctx); return { out: a.out, stop: a.stop, ocean: a.api } })()
       : this.mirror(ctx)
     s.out.gain.value = 0
     s.out.gain.setTargetAtTime(1, ctx.currentTime + 0.2, 1.2)
@@ -140,6 +149,24 @@ export class Ambience {
   voidApi(): VoidSound | null {
     if (!this.enabled || this.currentId !== 'void') return null
     return this.current?.api ?? null
+  }
+
+  /** Sound interface of ARCANE ABYSS, or null when the sound is off. */
+  arcaneApi(): ArcaneSound | null {
+    if (!this.enabled || this.currentId !== 'arcane') return null
+    return this.current?.arcane ?? null
+  }
+
+  /** Voices of ECHOES, or null when the sound is off. */
+  echoesApi(): EchoesSound | null {
+    if (!this.enabled || this.currentId !== 'echoes') return null
+    return this.current?.echoes ?? null
+  }
+
+  /** Sound of DEEP OCEAN, or null when the sound is off. */
+  oceanApi(): OceanSound | null {
+    if (!this.enabled || this.currentId !== 'ocean') return null
+    return this.current?.ocean ?? null
   }
 
   /** Continuous weather (wind, gusts, snow) for the winter soundscape. */

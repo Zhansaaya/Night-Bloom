@@ -4,7 +4,7 @@ import { appStore, settingsStore, useStore, WORLD_ORDER } from './state/store'
 import { useT } from './state/i18n'
 import {
   backToMenu, cycleMode, enterWorld, setEngine, setMode, startRelax, stopRelax, toggleFullscreen,
-  toggleSettings, toggleUI, openWrite, toggleWinter, toggleVoid,
+  toggleSettings, toggleUI, openWrite, toggleWinter, toggleVoid, toggleArcane, toggleEchoes, toggleOcean,
 } from './actions'
 import { nextWeather } from './state/winter'
 import Menu from './ui/Menu'
@@ -71,6 +71,15 @@ export default function App() {
           } else if (s.world === 'void') {
             e.preventDefault()
             toggleVoid()
+          } else if (s.world === 'arcane') {
+            e.preventDefault()
+            toggleArcane()
+          } else if (s.world === 'echoes') {
+            e.preventDefault()
+            toggleEchoes()
+          } else if (s.world === 'ocean') {
+            e.preventDefault()
+            toggleOcean()
           }
           break
         case 'KeyN':
@@ -90,7 +99,7 @@ export default function App() {
           toggleSettings()
           break
         case 'Escape':
-          if (s.settingsOpen || s.winterOpen || s.voidOpen) appStore.set({ settingsOpen: false, winterOpen: false, voidOpen: false })
+          if (s.settingsOpen || s.winterOpen || s.voidOpen || s.arcaneOpen || s.echoesOpen || s.oceanOpen) appStore.set({ settingsOpen: false, winterOpen: false, voidOpen: false, arcaneOpen: false, echoesOpen: false, oceanOpen: false })
           break
         case 'Slash':
         case 'F1':
@@ -105,8 +114,14 @@ export default function App() {
         case 'Digit6':
         case 'Digit7':
         case 'Digit8':
-        case 'Digit9': {
-          const w = WORLD_ORDER[Number(e.code.slice(-1)) - 1]
+        case 'Digit9':
+        case 'Digit0':
+        case 'Minus':
+        case 'NumpadSubtract':
+        case 'Equal':
+        case 'NumpadAdd': {
+          const n = e.code.startsWith('Digit') ? Number(e.code.slice(-1)) : e.code === 'Equal' || e.code === 'NumpadAdd' ? 12 : 11
+          const w = WORLD_ORDER[(n === 0 ? 10 : n) - 1]
           if (w !== s.world) enterWorld(w)
           break
         }
